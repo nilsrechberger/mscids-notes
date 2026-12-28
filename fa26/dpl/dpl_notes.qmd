@@ -1,23 +1,23 @@
 ---
 title: Deep Learning - Notes
 author: Nils Rechberger
-date: 2026-28.12
+date: 2026-12-28
 ---
 
 # Block 1: Introduction to Image Classification
 
 ## Core Task in Computer Vision
 
-Assign the im age to on  of a fixed set of categories. Input = Image (pixel as numbers), output = label (category). An Image is a grid of numbers in $[0, 255]$. For RGB = 3 times (for each channel one).
+Assign the image to one of a fixed set of categories. Input = Image (pixels as numbers), output = label (category). An image is a grid of numbers in $[0, 255]$. For RGB = 3 times (for each channel one).
 
-### Challanges
+### Challenges
 
 - Illumination (Light and shadow)
 - Scale variations (Adult vs. baby cat)
 - Deformation (Special positions)
 - Background clutter (Much background, same colors)
-- Interclass variations (Different types of cats)
-- Occlusion (Hidden motives)
+- Intraclass variations (Different types of cats)
+- Occlusion (Hidden objects)
 - Understanding the scene
 
 
@@ -27,7 +27,7 @@ No obvious way to hard-code an algorithm for recognizing classes.
 
 :::
 
-### Data Driven Approach
+### Data-Driven Approach
 
 1. Collect a dataset of images and labels.
 2. Use machine learning to train a classifier.
@@ -37,13 +37,12 @@ No obvious way to hard-code an algorithm for recognizing classes.
 
 ### Notation
 
-$x$: The input. One image, often flattened to a vector.
-$y$: The ground truth. The correct label, stored as an integer index.
-$\hat{y}$: The prediction. The model's guess (the hat means "estimated").
-$X, y$: The whole dataset. The samples stacked as rows.
-$(x_1, y_1) \dots (x_N, y_N)$: The training set. N labeled pairs, one image and its label each.
-$W_x$: A common shortcut for $Wx + b$. The bias $b$ is often dropped
-from the notation for simplicity, but it is always there.
+- $x$: The input. One image, often flattened to a vector.
+- $y$: The ground truth. The correct label, stored as an integer index.
+- $\hat{y}$: The prediction. The model's guess (the hat means "estimated").
+- $X, y$: The whole dataset. The samples stacked as rows.
+- $(x_1, y_1) \dots (x_N, y_N)$: The training set. N labeled pairs, one image and its label each.
+- $Wx$: A common shortcut for $Wx + b$. The bias $b$ is often dropped from the notation for simplicity, but it is always there.
 
 ## Tensors
 
@@ -69,11 +68,9 @@ A tensor is simply a multi-dimensional grid (or array) of numbers used to repres
 
 ### Class Encoding
 
-- The classes: $N$ labels. For each class one.
+- The classes: $K$ labels. One per class.
 - Integer label: $y = 3$. Numbers suggest an order between classes that isn't there. Indices are names, not quantities
-- One-hot: $(0, 0, 0, 1, 0, \dots, N)$. $N$ slots, a single 1 at index 3. No false order, and it reads as a probability distribution: 100% cat.
-
-### Flattering
+- One-hot: $(0, 0, 0, 1, 0, \dots, 0)$. $K$ slots, a single 1 at index 3. No false order, and it reads as a probability distribution: 100% cat.
 
 ## Flattening: An Image as a Vector
 
@@ -97,7 +94,7 @@ neighbourhoods survive.
 
 ## Nearest Neighbour
 
-### Distance metric: L1 and L2
+### Distance Metric: L1 and L2
 
 - **L1 (Manhattan Distance):** $d_1(A, B) = \|A - B\|_1 = \sum_i |A_i - B_i|$
   - Add up the absolute differences.
@@ -113,7 +110,7 @@ neighbourhoods survive.
 ### NN as Code
 
 
-```{=python}
+```python
 import numpy as np
 
 class NearestNeighbour:
@@ -139,7 +136,7 @@ class NearestNeighbour:
 Same query, same data. Instead of trusting the single closest point, take the k closest and let the majority decide.
 
 
-```{=python}
+```python
 # inside predict, replacing step 3
 nearest = np.argsort(distances)[:k] # sorts the distance
 votes = self.y_train[nearest] # count labels per class
@@ -156,13 +153,13 @@ Every point in the plane is coloured by the answer kNN gives there. Small $k$ fo
 
 $k = 1$ always wins with 100% accuracy. Every point is its own nearest neighbour. But the score tells us nothing about new data. It only rewards memorization.
 
-### Idea 2: hold out a validation split
+### Idea 2: Hold Out a Validation Split
 
 The score now measures generalization. An estimate of performance on new
 data. After trying many $k$, the winning validation score is optimistic. We picked it
 because it was high.
 
-### Idea 3: keep a final test set — train / val / test
+### Idea 3: Keep a Final Test Set — Train / Val / Test
 
 - Train: Fit the model. For $k$NN: the memorized examples.
 - Validation: Compare hyperparameter settings. $k$, distance metric and pick the best.
@@ -174,7 +171,7 @@ because it was high.
 
 ### Disadvantage of $k$NN
 
-- Prediction is slow: Every query compares against all 50 000 training images.
+- Prediction is slow: Every query compares against all 50,000 training images.
 - Pixel distance $\ne$ meaning: Darken or shift a cat and its L1 distance explodes.
 - Nothing is learned: Memorizing builds no notion of what makes a cat a cat.
 
@@ -186,7 +183,7 @@ $$
 f(x, W) = Wx + b
 $$
 
-A matrix multiplication turns 3072 pixel values into 10 class scores. the whole image vector is projected onto ten numbers, one score per class.
+A matrix multiplication turns 3072 pixel values into 10 class scores. The whole image vector is projected onto ten numbers, one score per class.
 
 > Note: $Wx + b$ is a dot product per class.
 
@@ -215,7 +212,7 @@ Each class claims a region of pixel space with a straight boundary.
 ### Linear Classifier as Code
 
 
-```{=python}
+```python
 image = np.array([[58, 107], [74, 128]])
 x = image.flatten() # shape (4,)
 
@@ -230,19 +227,19 @@ scores = W @ x + b # [384.7, 222.6, 1.95]
 pred = np.argmax(scores) # 0 → cat
 ```
 
-#### Classifier the whole dataset
+#### Classify the Whole Dataset
 
 
-```{=python}
+```python
 X = X_test.reshape(10000, -1) # one image per row
 
 scores = X @ W.T + b # all images at once
 preds = np.argmax(scores, axis=1) # winner per row
 
-accuracy = np.mean(preds == y_test) # validation
+accuracy = np.mean(preds == y_test) # test accuracy
 ```
 
-### Parametric Instead of Memorising
+### Parametric Instead of Memorizing
 
 | Feature | k-NN | Linear Classifier |
 | :--- | :--- | :--- |
@@ -258,3 +255,409 @@ accuracy = np.mean(preds == y_test) # validation
 Learning = finding `W`. The work moves from prediction time to training time.
 
 :::
+
+# Block 2: Neural Networks
+
+## Loss Function
+
+### Softmax
+$$
+p_k = \frac{e^{s_k}}{\sum_j e^{s_j}}
+$$
+
+1. **Raw Scores ($s$):**
+   - `cat`: `1.3`
+   - `dog`: `2.2`
+   - `ship`: `-0.6`
+2. **Exponentiate ($e^s$ — all positive, sum = `13.24`):**
+   - `cat`: `3.67`
+   - `dog`: `9.03`
+   - `ship`: `0.55`
+3. **Normalize ($\div 13.24$ — probabilities $p$, sums to `1`):**
+   - `cat`: `0.28`
+   - `dog`: `0.68`
+   - `ship`: `0.04`
+
+> The model with its current weights $W$ gives the true class (`cat`) only $p = 0.28$.
+
+### KL Divergence
+
+$$D_{KL}(y \parallel p) = \sum_k y_k \log \frac{y_k}{p_k} = -\log p_{\text{cat}}$$
+
+- **Model's output ($p$):** `cat`: `0.28`, `dog`: `0.68`, `ship`: `0.04`
+- **Truth ($y$, one-hot):** `cat`: `1`, `dog`: `0`, `ship`: `0`
+- **Calculation:**
+  $$
+  1 \cdot \log(1/0.28) + 0 \cdot \log(0/0.68) + 0 \cdot \log(0/0.04) = -\log 0.28 \approx 1.28
+  $$
+  
+Every class with $y_k = 0$ drops out ($0 \cdot \log 0$ counts as $0$), so **the loss is $-\log p(\text{true class})$**.
+
+> Note: The 1.28 uses the unrounded $p = 0.277$. With the rounded $0.28$ it would be 1.27.
+
+
+::: {.callout-note}
+
+For a one-hot $y$, this is also the **cross-entropy** $H(y, p) = -\sum_k y_k \log p_k$, which is the name used from here on.
+
+:::
+
+### Loss Function Forward Pass
+
+![The Loss function gives a score of model "badness" (how wrong the model is).](img/loss_function_forward_pass.png)
+
+### One Score for the Whole Dataset
+
+
+```python
+def cross_entropy(scores, y):
+    s = scores - scores.max() # e^big overflows — shift first
+    p = np.exp(s) / np.exp(s).sum() # softmax
+    return -np.log(p[y]) # true class only
+
+losses = []
+for x, y in zip(X_train, y_train):
+    scores = W @ x + b
+    losses.append(cross_entropy(scores, y))
+L = np.mean(losses) # Avg. loss
+```
+
+## Optimization
+
+![The loss is a function of the weights. Learning means minimizing it by gradient descent.](img/loss_landscape.png)
+
+### Idea 1: Guess at Random
+
+```python
+for i in range(1000):
+    W = np.random.randn(10, 3072) * 0.001
+    if L(W) < best_loss:
+        best_W, best_loss = W, L(W)
+```
+
+### Idea 2: Probe the Neighbourhood
+
+
+```python
+h = 0.0001
+if L(w + h) < L(w - h):
+    w = w + h # if downhill is right
+else:
+    w = w - h # if downhill is left
+```
+
+### Idea 3: The Derivative
+
+$$L(w) = w^2 \implies \frac{dL(w)}{dw} = \lim_{h \to 0} \frac{L(w + h) - L(w)}{h} = 2w$$
+
+![Loss Derivation](img/loss_derivation.png)
+
+- **Left Plot (`L(w) = w²`):** Shows tangent lines to the parabola at specific points:
+  - At `w = -1.5`, slope is `-3`
+  - At `w = 0`, slope is `0`
+  - At `w = 1`, slope is `2`
+- **Right Plot (`dL/dw = 2w`):** Plots the derivative formula directly as a straight line.
+- **Verification:** The formula matches the slope of every tangent line:
+  - `2 · (-1.5) = -3`
+  - `2 · 0 = 0`
+  - `2 · 1 = 2`
+
+#### Update $w$
+
+$$
+w \leftarrow w - \text{step} \cdot \frac{dL(w)}{dw}
+$$
+
+
+```python
+w = -1.5
+for i in range(3):
+    grad = 2 * w
+    w = w - 0.1 * grad # -1.2, -0.96, -0.77
+```
+> Note: learning rate = 0.1. The gradient shrinks as the slope flattens -> the steps shrink automatically
+
+One partial derivative per weight — each measures the slope of its own slice through the bowl. Stacked together they form the gradient: the direction of steepest ascent.
+
+
+## Gradient Descent
+
+$$w \leftarrow w - \eta \cdot \nabla L(w)$$
+
+- **`∇L` — Gradient:** The vector of partial derivatives — one slope per weight, all 30,730 of them.
+- **`η` — Learning Rate:** The step size we choose — too small crawls, too large overshoots.
+- **`repeat`:** Every weight is updated at once, until the loss stops falling.
+
+```python
+while loss_still_falling:
+    grad = gradient(L, w) # one slope per weight
+    w = w - lr * grad
+```
+
+
+::: {.callout-caution}
+
+The loss of a network is not a bowl.
+
+:::
+
+
+## Optimization — How Much Data Per Gradient?
+
+| Method | Data per Step | Update Rule | Trade-off |
+| :--- | :--- | :--- | :--- |
+| **Batch** | All 50,000 images | $w \leftarrow w - \eta \cdot \nabla L$ | Exact — but one step costs a full pass |
+| **Stochastic** | 1 random image | $w \leftarrow w - \eta \cdot \nabla L_i$ | Cheap — but very noisy |
+| **Mini-batch** | 128 random images | $w \leftarrow w - \eta \cdot \nabla L_B$ | **The default** — noisy but reliable, many steps per second |
+
+### Stochastic Gradient Descent
+
+SGD estimates the gradient from a random mini-batch $B$ of 32, 64 or 128 images. Each step: one random batch → gradient estimate → update — noisy, but hundreds of steps in the time one
+exact step costs.
+
+### Epochs
+
+One epoch = every training image seen once — batch after batch until the set is used up: 50,000 / 128 ≈ 390 steps. Then reshuffle and go again. Training runs for many epochs.
+
+### Training Loop
+
+
+```python
+params = initialize_weights()
+
+# Hyperparameters (1000 steps, batch size 128, lr) — chosen, not learned
+for step in range(1000):
+    # sample_batch: 128 random examples (mini-batch B)
+    # xb is 128 x 3072 (one image per row), so xb @ W.T scores the whole batch
+    xb, yb = sample_batch(X_train, y_train, 128)
+
+    # forward: batch in, one number out (mean loss over the 128 images)
+    loss = cross_entropy(xb @ W.T + b, yb)
+
+    # backward: ∇L_B, the gradient estimate
+    grads = gradient(loss)
+
+    # update: w <- w - η · ∇L_B, for every parameter
+    for name in params:  # W, b
+        params[name] -= lr * grads[name]  # step downhill
+```
+
+## Limits of the Linear Classifier
+
+1. One template per class: Everything a cat can be, averaged into one image.
+2. Straight boundaries: One hyperplane per class. It can never bend.
+
+> Note: Fix = A non-linearity
+
+## ReLU Activation Function
+
+$$\text{ReLU}(z) = \max(0, z)$$
+
+- **Behavior:** Negative values become `0`; positive values stay unchanged.
+- **Not linear:** The kink at `0` keeps the layers from collapsing into one. Without an activation, $W_2(W_1 x + b_1) + b_2$ is just another linear classifier.
+- **Applied per element:** Each hidden value is clamped on its own.
+- **Code:** `np.maximum(0, z)` — one line, the default in modern networks.
+
+## A Two-Layer Neural Network
+
+$$f(x) = W_2 \max(0,\ W_1 x + b_1) + b_2$$
+
+- **Layer 1 (`W₁x + b₁`):** 3072 pixels → 100 pre-activations `z`
+- **Non-linearity (`max(0, ·)`):** Keep the positive evidence
+- **Layer 2 (`W₂h + b₂`):** 100 activations `h` → 3 class scores `s`
+
+### Notation
+
+![Notation: parameters and values](img/two_layer_nn_notation.png)
+
+#### Two-Layer Neural Network as Code
+
+
+```python
+params = initialize(W1, b1, W2, b2)  # four, not two
+for step in range(1000):
+    xb, yb = sample_batch(X_train, y_train, 128)
+    h    = np.maximum(0, xb @ W1.T + b1)  # NEW
+    loss = cross_entropy(h @ W2.T + b2, yb)  # NEW
+    grads = gradient(loss)  # same shapes as params
+    for name in params:
+        params[name] -= lr * grads[name]  # unchanged
+```
+
+## Neural Network Terms & Rules
+
+### Core Terminology
+- **layer:** One $Wx + b$ step
+- **width:** Units in a layer — here `100`
+- **depth:** Number of layers — here `2`
+- **activations:** The values flowing between layers
+- **fully connected:** Every line is one entry of $W$
+
+### Design & Training Rules
+- **two rules:** An activation after every hidden layer — never after the last
+- **fixed ends:** `3072` in, one output per class — only the widths in between are yours
+- **what depth adds:** Each layer re-represents the one before: pixels → edges → parts
+- **depth & width:** Hyperparameters — chosen on validation data, like $k$
+- **training unchanged:** Forward, loss, gradient, step
+
+#### Neural Network as Code
+
+
+```python
+def network(x):
+    z = W1 @ x + b1 # layer 1: 3072 → 100
+    h = np.maximum(0, z) # ReLU
+    return W2 @ h + b2 # layer 2: 100 → 3
+
+loss = cross_entropy(network(x), y) # unchanged
+```
+
+### More Activation Functions
+
+| Activation | Formula | Derivative / Property | When to Use |
+| :--- | :--- | :--- | :--- |
+| **ReLU** | $\max(0, z)$ | Slope `1` when active | **Default for hidden layers** |
+| **Sigmoid** | $\frac{1}{1 + e^{-z}}$ | $\sigma' \le 0.25$, flat tails | **Binary output only** |
+| **Tanh** | $\tanh(z)$ | $\tanh' \le 1$, flat tails | **Recurrent networks** |
+| **Leaky ReLU** | $\max(\alpha z, z)$ | $\alpha$ instead of `0` | **When units die** |
+
+
+
+::: {.callout-note}
+
+Swapping the activation changes **one line of the forward pass**. The loss, the gradient, and the update step stay exactly as we derived them.
+
+:::
+
+### Output Layer Design
+
+| Task Type | Goal | Units | Activation | Loss Function | Reads As |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Binary** | One yes/no | `1` | `sigmoid` | `binary_crossentropy` | $P(\text{class} = 1)$ |
+| **Multi-class** | Exactly one is true | `K` | `softmax` | `sparse_categorical_crossentropy` *(or `categorical_crossentropy` for one-hot labels)* | `K` probs, sum = `1` |
+| **Multi-label** | Any number can be true | `K` | `sigmoid`, per unit | `binary_crossentropy` | `K` independent probs |
+| **Regression** | The answer is a number | `1` (or `D`) | `none` — linear | `mse` / `mae` | The prediction itself ($\hat{y} \in \mathbb{R}$) |
+
+
+::: {.callout-note}
+
+Softmax makes the outputs compete, because all the output probabilities are forced to add up to 1.0 (100%). This assumes that exactly one is true.
+
+:::
+
+## Neural Networks in Keras
+
+```python
+from tensorflow import keras
+from tensorflow.keras import layers
+
+model = keras.Sequential([
+    layers.Input(shape=(3072,)),           # flat 32×32×3
+    layers.Dense(100, activation="relu"),  # + ReLU
+    layers.Dense(3, activation="softmax"),
+])
+```
+
+| Component | Description |
+| :--- | :--- |
+| `Sequential` | Layers in a line: each output is the next input |
+| `Dense(100)` | Creates `W1` and `b1` for you (Keras stores `W1` transposed, as `3072 × 100`) |
+| `shape=(3072,)` | The only shape you state; the rest is inferred |
+| `activation="relu"` | Exactly `np.maximum(0, z)` |
+| `last layer` | `activation="softmax"`. Scores become probabilities |
+
+> Same math as our NumPy function plus the softmax. **Keras allocates W and b**.
+
+### Add a Line, Add a Layer
+
+```python
+model = keras.Sequential([
+    layers.Input(shape=(3072,)),
+    layers.Dense(200, activation="relu"),  # 3072 → 200
+    layers.Dense(100, activation="relu"),  # 200 → 100
+    layers.Dense(50, activation="relu"),   # 100 → 50
+    layers.Dense(3, activation="softmax"), # 50 → 3
+])
+
+model.summary()  # shapes and parameter counts
+```
+
+| Layer Transition | Parameters |
+| :--- | :--- |
+| `3072 → 200` | 614,600 |
+| `200 → 100` | 20,100 |
+| `100 → 50` | 5,050 |
+| `50 → 3` | 153 |
+| **Total** | **639,903**: All learned by gradient descent |
+
+### Compile the Model
+
+```python
+model.compile(
+    optimizer=keras.optimizers.SGD(learning_rate=0.01),
+    loss=keras.losses.SparseCategoricalCrossentropy(),
+    metrics=["accuracy"],
+)
+```
+
+| Parameter / Concept | Description |
+| :--- | :--- |
+| `loss` | Takes $-\log$ of the true class's probability |
+| `softmax` | Already the model's last layer — the loss receives probabilities |
+| `optimizer` | The update rule: SGD (`"sgd"` selects the default) |
+| `learning_rate` | The step size — the same hyperparameter as before |
+| `metrics` | Reported, never optimized |
+
+### Model Fitting
+
+```python
+# X_train: (N, 3072), one image per row
+# (as in our NumPy loop)
+
+history = model.fit(X_train, y_train,
+                    epochs=20,
+                    batch_size=64,
+                    validation_split=0.1)
+
+model.evaluate(X_test, y_test)  # once, at the end
+probs = model.predict(X_new)    # class probabilities
+```
+
+| Parameter / Concept | Description |
+| :--- | :--- |
+| `epochs=20` | 20 full passes over the training set |
+| `batch_size=64` | Mini-batch SGD — 64 images per step |
+| `one step` | forward → loss → gradient → update |
+| `validation_split` | Keras holds out 10% as a validation split, checked each epoch |
+| `history` | The loss curve you will plot in the notebook |
+
+### All in One Code
+
+
+```python
+from tensorflow import keras
+from tensorflow.keras import layers
+
+# data: flatten and scale
+(X, y), (X_test, y_test) = keras.datasets.cifar10.load_data()
+X = X.reshape(len(X), 3072).astype("float32") / 255  # flat, in [0,1]
+X_test = X_test.reshape(len(X_test), 3072).astype("float32") / 255
+
+# model: Dense -> ReLU -> Dense(softmax) — Dense(10) here:
+# the example so far had three classes, CIFAR-10 has ten
+model = keras.Sequential([
+    layers.Input(shape=(3072,)),
+    layers.Dense(100, activation="relu"),
+    layers.Dense(10, activation="softmax"),
+])
+
+# loss: cross-entropy on the probabilities
+loss = keras.losses.SparseCategoricalCrossentropy()
+
+# optimizer: gradient descent
+model.compile(optimizer="sgd", loss=loss, metrics=["accuracy"])
+
+# fit: the loop — 20 epochs, batches of 64
+model.fit(X, y, epochs=20, batch_size=64, validation_split=0.1)
+model.evaluate(X_test, y_test)
+```
