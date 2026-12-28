@@ -1,14 +1,25 @@
 ---
 title: Deep Learning - Notes
 author: Nils Rechberger
-date: 2026-09-25
+date: 2026-28.12
 ---
 
 # Block 1: Introduction to Image Classification
 
-## A Core Task in Computer Vision
+## Core Task in Computer Vision
 
-Input is a imgae, output a label. The problem: Semantic gap
+Assign the im age to on  of a fixed set of categories. Input = Image (pixel as numbers), output = label (category). An Image is a grid of numbers in $[0, 255]$. For RGB = 3 times (for each channel one).
+
+### Challanges
+
+- Illumination (Light and shadow)
+- Scale variations (Adult vs. baby cat)
+- Deformation (Special positions)
+- Background clutter (Much background, same colors)
+- Interclass variations (Different types of cats)
+- Occlusion (Hidden motives)
+- Understanding the scene
+
 
 ::: {.callout-note}
 
@@ -16,91 +27,98 @@ No obvious way to hard-code an algorithm for recognizing classes.
 
 :::
 
-### Challenges
+### Data Driven Approach
 
-- illumination
-- Scale variation
-- deforming
-- Background clutter
-- intraclass variation
-- occlusion
+1. Collect a dataset of images and labels.
+2. Use machine learning to train a classifier.
+3. Evaluate the classifier on new images.
 
-### Data-driven approach
+> Note: Needs two functions: `train()` and `predict()`
 
-1. Collect a dataset of images and labels
-2. Use machine learning to train a classifier
-3. Evaluate the classifier on new images
+### Notation
 
-#### Notation
-
-- $x$ = input
-- $y$ = ground truth
-- $\hat{y}$ = predition
-- $X, y$ = the whole dataset
-- $(x_N, y_N)$ = training set
-- $W_x$ = Bias. Shortcut for $W_x + b$
+$x$: The input. One image, often flattened to a vector.
+$y$: The ground truth. The correct label, stored as an integer index.
+$\hat{y}$: The prediction. The model's guess (the hat means "estimated").
+$X, y$: The whole dataset. The samples stacked as rows.
+$(x_1, y_1) \dots (x_N, y_N)$: The training set. N labeled pairs, one image and its label each.
+$W_x$: A common shortcut for $Wx + b$. The bias $b$ is often dropped
+from the notation for simplicity, but it is always there.
 
 ## Tensors
 
-A tensor is a mathematical object that generalizes scalars, vectors, and matrices to higher dimensions. In computer science, deep learning frameworks (like TensorFlow and PyTorch) treat tensors as multi-dimensional arrays of numerical values. The number of indices needed to locate a single element defines the tensor's rank (or order/dimension).
+A tensor is simply a multi-dimensional grid (or array) of numbers used to represent images, videos, and the mathematical data inside neural networks.
+
+### Shapes
+
+- `s.shape = ()` — 0 axes — scalar
+- `v.shape = (3,)` — 1 axis — vector
+- `m.shape = (2, 2)` — 2 axes — matrix
+- `t.shape = (32, 32, 3)` — 3 axes — one color image
+- `b.shape = (50000, 32, 32, 3)` — 4 axes — a batch of images
+
+### Training Data
+
+`X_train.shape` = (50000, 32, 32, 3) # (N, H, W, C)
+
+- `X_train[7]` — one image — a 32 × 32 × 3 tensor
+- `X_train[7, 3, 1]` — one pixel — its R, G, B values
+- `X_train[7, 3, 1, 0]` — one number, e.g. 128
+- `X_train[7, :, :, 0]` — the red channel — a 32 × 32 slice
+- `X_train_flat` — `X_train.reshape(50000, 3072)` — one row per image, for our classifier
+
+### Class Encoding
+
+- The classes: $N$ labels. For each class one.
+- Integer label: $y = 3$. Numbers suggest an order between classes that isn't there. Indices are names, not quantities
+- One-hot: $(0, 0, 0, 1, 0, \dots, N)$. $N$ slots, a single 1 at index 3. No false order, and it reads as a probability distribution: 100% cat.
+
+### Flattering
+
+## Flattening: An Image as a Vector
+
+Convert a multi-dimensional image tensor into a 1D vector (and back) without losing or changing any data.
+
+- **2D Grid:** `image` with shape `(3, 3)`
+  - Row 0: `[20, 120, 220]`
+  - Row 1: `[60, 160, 250]`
+  - Row 2: `[90, 200, 40]`
+- **Flatten (`.flatten()`):** Unrolls the grid row by row into a 1D vector of shape `(9,)` → `[20, 120, 220, 60, 160, 250, 90, 200, 40]`.
+
+- **Reshape (`.reshape(3, 3)`):** Folds the 1D vector back into the original `(3, 3)` image grid.
 
 
-```{=python}
-import numpy as np
+::: {.callout-important}
 
-s = np.array(128) # scalar
-v = np.array([58, 107, 154]) # vector
-m = np.array( # matrix
-    [[58, 107],
-    [74, 128]]
-    )
-t = np.zeros((32, 32, 3)) # 3D-tensor: one image
-b = np.zeros((50000, 32, 32, 3)) # 4D-tensor
-```
+A flattened image is not a list of numbers. It is one point in a space with 3072 axes. Any flat picture of that space is a projection: distances get distorted, but the
+neighbourhoods survive.
 
-### Encoding Methods
-
-#### 1. Integer Label
-* **Representation:** `y = 3`
-* **Description:** Compact. But the numbers suggest an order between classes that isn't there — **indices are names, not quantities**.
-
-#### 2. One-Hot Encoding
-* **Representation:** `(0, 0, 0, 1, 0, 0, 0, 0, 0, 0)`
-* **Description:** Ten slots, a single 1 at index 3 — **no false order**, and it reads as a **probability distribution**.
-
-### Falltering
-
-Flattening is the process of converting a multi-dimensional tensor (e.g., Rank-2, Rank-3, Rank-4) into a 1D vector (Rank-1 tensor) while preserving the total number of elements.
-
-$$
-\begin{bmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \end{bmatrix} \xrightarrow{\text{Flatten}} \begin{bmatrix} 1 & 2 & 3 & 4 & 5 & 6 \end{bmatrix}
-$$
+:::
 
 ## Nearest Neighbour
 
-### What does “Similar” mean?
+### Distance metric: L1 and L2
 
-#### L1 Manhattan
+- **L1 (Manhattan Distance):** $d_1(A, B) = \|A - B\|_1 = \sum_i |A_i - B_i|$
+  - Add up the absolute differences.
+- **L2 (Euclidean Distance):** $d_2(A, B) = \|A - B\|_2 = \sqrt{\sum_i (A_i - B_i)^2}$
+  - Square, add up, take the root.
 
-$$
-d_1(A, B) = \sum_i |A_1 - B_1|
-$$
+#### Example: Two Points in 2-D
+- **Points:** $A = (4, 1)$, $B = (1, 5)$
+- **Elementwise Difference:** $A - B = (4 - 1,\ 1 - 5) = (3, -4)$
+- **L1 Distance:** $d_1(A, B) = |3| + |-4| = 3 + 4 = 7$
+- **L2 Distance:** $d_2(A, B) = \sqrt{3^2 + (-4)^2} = \sqrt{9 + 16} = 5$
 
-#### L2 Euclidean
-
-$$
-d_2(A, B) = \sqrt{\sum_i (1_i - B_i)^2}
-$$
-
-### Nearest Neighbour Classifier
+### NN as Code
 
 
 ```{=python}
 import numpy as np
 
 class NearestNeighbour:
-
     def train(self, X, y):
+        # 1: memorize the training data
         self.X_train = X
         self.y_train = y
 
@@ -108,86 +126,135 @@ class NearestNeighbour:
         num_test = X.shape[0]
         y_pred = np.zeros(num_test, dtype=self.y_train.dtype)
         for i in range(num_test):
+            # 2: L1 distance to every training image
             distances = np.sum(np.abs(self.X_train - X[i,:]), axis=1)
+            # 3: label of the closest one
             min_index = np.argmin(distances)
             y_pred[i] = self.y_train[min_index]
         return y_pred
 ```
 
-### K-Nearest Neighbors (K-NN) Classifier
+### $k$NN
 
-The K-Nearest Neighbors (KNN) algorithm is a simple, non-parametric, instance-based supervised learning algorithm used for both classification and regression.
+Same query, same data. Instead of trusting the single closest point, take the k closest and let the majority decide.
 
-#### Choosing the Parameter $K$
 
-* **Small $K$ (e.g., $K = 1$):**
-  * Highly sensitive to noise and outliers.
-  * Prone to **overfitting**.
-* **Large $K$:**
-  * Creates smoother decision boundaries.
-  * May blur class distinctions if $K$ is set too high (**underfitting**).
+```{=python}
+# inside predict, replacing step 3
+nearest = np.argsort(distances)[:k] # sorts the distance
+votes = self.y_train[nearest] # count labels per class
+y_pred[i] = np.argmax(np.bincount(votes)) # identify the majority label
+```
 
-![From one neighbour to k: let the neighbours vote](img/knn.png)
+#### The Role of $k$
 
-## Hyperparameters
+Every point in the plane is coloured by the answer kNN gives there. Small $k$ follows the training data closely, noise included. Large $k$ averages over it. Which $k$ is right is not written in the training set, we choose it.
 
-For a KNN Classifier, we have 2 Hyperparameters: k and distance metric (L1 or L2).
+## Hyperparameter
 
-![Two hyperparameters: k and the distance metric](img/knn_hyperparas.png)
+### Idea 1: Pick $k$ on the Data We Trained on
 
-### Data Spliting
+$k = 1$ always wins with 100% accuracy. Every point is its own nearest neighbour. But the score tells us nothing about new data. It only rewards memorization.
 
-- Train: Fit the model. For kNN: the memorized examples.
-- Validation: Compare hyperparameter settings — k, distance metric — and pick the best.
-- Test: One final, untouched estimate of real-world accuracy — used once.
+### Idea 2: hold out a validation split
 
-## The Linear Classifier
+The score now measures generalization. An estimate of performance on new
+data. After trying many $k$, the winning validation score is optimistic. We picked it
+because it was high.
 
-### Algebraic
+### Idea 3: keep a final test set — train / val / test
 
-The whole image vector is projected onto ten numbers, one score per class. A transformation from pixel space to class scores.
+- Train: Fit the model. For $k$NN: the memorized examples.
+- Validation: Compare hyperparameter settings. $k$, distance metric and pick the best.
+- Test: One final, untouched estimate of real-world accuracy. Only used once.
+
+> Note: Do not make decisions based on the test set results.
+
+## Linear Classifier
+
+### Disadvantage of $k$NN
+
+- Prediction is slow: Every query compares against all 50 000 training images.
+- Pixel distance $\ne$ meaning: Darken or shift a cat and its L1 distance explodes.
+- Nothing is learned: Memorizing builds no notion of what makes a cat a cat.
+
+### Approaches of Classifiers
+
+#### Algebraic
 
 $$
-f(x, W) = Wx+b
+f(x, W) = Wx + b
 $$
+
+A matrix multiplication turns 3072 pixel values into 10 class scores. the whole image vector is projected onto ten numbers, one score per class.
 
 > Note: $Wx + b$ is a dot product per class.
 
+![Worked example: three classes, four pixels](img/algebraic_classifier.png)
 
-```{=pyhton}
+#### Visual
+
+Each row of $W$ is an image the class is compared against. Each row of $W$ has 3072 entries: `W[0].reshape(32, 32, 3)`, and it is an image. The score is a pixel-by-pixel match between image and template. Disadvantage: Every pose, lighting, and viewpoint of a class must share one template. The template becomes a blurry average of all appearances.
+
+#### Geometric
+
+Each class claims a region of pixel space with a straight boundary.
+
+1. **One row is a direction:** $s_{\text{cat}} = w_{\text{cat}} \cdot x + b_{\text{cat}}$
+   - The score grows along the direction of the weight vector $w_{\text{cat}}$.
+   - Parallel lines represent points of equal score ($s_{\text{cat}}$).
+2. **Two rows tie on a straight line:** $s_{\text{cat}} = s_{\text{dog}}$
+   - The decision boundary between `cat` and `dog` is a straight line where their scores are equal.
+   - The bias $b$ **shifts** the line; the weight vector $w$ **rotates (turns)** it.
+3. **Ten rows, one map:** Highest score wins
+   - Combining all classes partitions the space into one straight-edged region per class (e.g., `cat`, `dog`, `ship`).
+   - In 3072-D space (like flattened CIFAR-10 images), these straight-line boundaries become **hyperplanes**.
+
+> Note: Limitation = every boundary is straight.
+
+### Linear Classifier as Code
+
+
+```{=python}
 image = np.array([[58, 107], [74, 128]])
 x = image.flatten() # shape (4,)
-W = np.array(
-    [
-        [1.5, 1.3, 2.1, 0.0], # cat
-        [0.2, -0.5, 0.1, 2.0], # dog
-        [0.0, 0.25, 0.2, -0.3] # ship
-    ]
-)
 
+W = np.array(
+    [[1.5, 1.3, 2.1, 0.0], # cat
+    [0.2, -0.5, 0.1, 2.0], # dog
+    [0.0, 0.25, 0.2, -0.3]] # ship
+)
 b = np.array([3.2, 1.1, -1.2])
+
 scores = W @ x + b # [384.7, 222.6, 1.95]
 pred = np.argmax(scores) # 0 → cat
 ```
 
-### Visual
+#### Classifier the whole dataset
 
-One template per class. Each row of W is an image the class is compared against. The class score is calculated via a pixel-by-pixel match (dot product) between the input image and the class template. Limitation: A linear classifier is forced to represent an entire class using only one single template.
 
-### Geometric
+```{=python}
+X = X_test.reshape(10000, -1) # one image per row
 
-* **One Classifier, Three Viewpoints**: A linear classifier can be viewed algebraically (matrix multiplication), visually (class templates), or geometrically (hyperplanes slicing space).
+scores = X @ W.T + b # all images at once
+preds = np.argmax(scores, axis=1) # winner per row
 
-* **Boundaries & Ties**: Decision boundaries occur where class scores tie ($s_{cat} = s_{dog}$), creating straight lines where bias shifts the boundary and weights turn it.
+accuracy = np.mean(preds == y_test) # validation
+```
 
-* **Hyperplanes Cutting Up Space**: The highest score wins, partitioning high-dimensional space into distinct, straight-edged regions for each class.
+### Parametric Instead of Memorising
 
-### Parametric vs. Non-Parametric (KNN vs. Linear Classifier)
-
-| Feature | KNN (Non-Parametric) | Linear Classifier (Parametric) |
+| Feature | k-NN | Linear Classifier |
 | :--- | :--- | :--- |
-| **Storage** | Retains all 50,000 training images (~150 million numbers)[cite: 2] | Stores learned parameters ($W$ and $b$) — 30,730 numbers[cite: 2] |
-| **Prediction** | 50,000 distance computations per image[cite: 2] | Single matrix multiplication[cite: 2] |
-| **Training** | None (the dataset *is* the model)[cite: 2] | Learns weights ($W$) and bias ($b$) from training data[cite: 2] |
-| **Post-Training** | Must retain full training dataset[cite: 2] | Training set can be safely discarded[cite: 2] |
-| **Model Type** | Non-parametric[cite: 2] | Parametric (knowledge condensed into fixed parameters)[cite: 2] |
+| **Keeps** | All 50,000 training images (≈ 150 million numbers) | `W` and `b` (30,730 numbers) |
+| **Prediction** | 50,000 distance computations per image | **One matrix multiplication** |
+| **Training** | None — the data is the model | Find `W` and `b` from the data (Block 2) |
+| **After training** | The training set must stay | The training set can be thrown away |
+| **Kind of model** | Non-parametric | **Parametric** — the knowledge sits in the 30,730 numbers |
+
+
+::: {.callout-note}
+
+Learning = finding `W`. The work moves from prediction time to training time.
+
+:::
