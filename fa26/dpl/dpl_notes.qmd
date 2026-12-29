@@ -661,3 +661,451 @@ model.compile(optimizer="sgd", loss=loss, metrics=["accuracy"])
 model.fit(X, y, epochs=20, batch_size=64, validation_split=0.1)
 model.evaluate(X_test, y_test)
 ```
+
+# Block 3: Training and Optimizing Neural Networks
+
+## Bakcpropagation
+
+Backpropagation computes how much each parameter (weights and bias) contributes to the final loss using the **chain rule** over a computational graph.
+
+## 1. Forward Pass (Computational Graph)
+Data flows left to right through five simple operations:
+
+1. **Multiply input 1:** $m_1 = w_1 x_1$
+2. **Multiply input 2:** $m_2 = w_2 x_2$
+3. **Weighted sum + bias:** $z = m_1 + m_2 + b$
+4. **Activation (Sigmoid):** $p = \sigma(z)$
+5. **Loss (Squared Error):** $L = \frac{1}{2}(p - y)^2$
+
+## 2. The Chain Rule Components
+During the backward pass (right to left), each node uses three concepts:
+
+* **Local gradient:** The node's own derivative (how its output reacts to its input).
+* **Upstream gradient:** The product of all local derivatives to the right of the node (how the final loss $L$ reacts to the node's output).
+* **Downstream gradient:** What the node passes further left ($\text{upstream} \times \text{local}$).
+
+Working backward from the loss $L$ to the parameters ($w_1, w_2, b$):
+
+* **Loss to probability:**
+  $$\frac{\partial L}{\partial p} = p - y$$
+* **Probability to pre-activation:**
+  $$\frac{\partial L}{\partial z} = \frac{\partial L}{\partial p} \cdot \frac{\partial p}{\partial z} = (p - y) \cdot \sigma(z)(1 - \sigma(z))$$
+* **Pre-activation to bias & products** (since $\frac{\partial z}{\partial b} = \frac{\partial z}{\partial m_1} = \frac{\partial z}{\partial m_2} = 1$):
+  $$\frac{\partial L}{\partial b} = \frac{\partial L}{\partial z}, \quad \frac{\partial L}{\partial m_1} = \frac{\partial L}{\partial z}, \quad \frac{\partial L}{\partial m_2} = \frac{\partial L}{\partial z}$$
+* **Products to weights:**
+  $$\frac{\partial L}{\partial w_1} = \frac{\partial L}{\partial m_1} \cdot x_1 = \frac{\partial L}{\partial z} \cdot x_1$$
+  $$\frac{\partial L}{\partial w_2} = \frac{\partial L}{\partial m_2} \cdot x_2 = \frac{\partial L}{\partial z} \cdot x_2$$
+
+### Example
+
+#### 1. Initial Inputs & Parameters
+* **Inputs:** $x_1 = 0.40$, $x_2 = -0.20$
+* **Target:** $y = 1$
+* **Initial Weights & Bias:** $w_1 = 0.50$, $w_2 = -0.30$, $b = 0.10$
+
+#### 2. Forward Pass (Before Update)
+1. **Multiply input 1:**
+   $$m_1 = w_1 \cdot x_1 = 0.50 \cdot 0.40 = 0.20$$
+2. **Multiply input 2:**
+   $$m_2 = w_2 \cdot x_2 = (-0.30) \cdot (-0.20) = 0.06$$
+3. **Weighted sum + bias:**
+   $$z = m_1 + m_2 + b = 0.20 + 0.06 + 0.10 = 0.36$$
+4. **Activation (Sigmoid):**
+   $$p = \sigma(z) = \sigma(0.36) \approx 0.59$$
+5. **Loss (Squared Error):**
+   $$L = \frac{1}{2}(p - y)^2 = \frac{1}{2}(0.59 - 1)^2 = 0.084 \text{ (rounded to } 0.08\text{)}$$
+
+#### 3. Backpropagation & Parameter Update
+After computing gradients and applying a gradient descent step (with grey = before, dark = after):
+
+| Node / Parameter | Before | After | Change |
+| :--- | :---: | :---: | :---: |
+| **$w_1$** | `0.50` | `0.58` | +0.08 |
+| **$w_2$** | `-0.30` | `-0.34` | -0.04 |
+| **$b$** | `0.10` | `0.30` | +0.20 |
+| **$m_1$** ($w_1 \cdot x_1$) | `0.20` | `0.232` | +0.032 |
+| **$m_2$** ($w_2 \cdot x_2$) | `0.06` | `0.068` | +0.008 |
+| **$z$** ($m_1 + m_2 + b$) | `0.36` | `0.600` | +0.240 |
+| **$p$** ($\sigma(z)$) | `0.59` | `0.646` | +0.056 |
+| **$L$** ($\frac{1}{2}(p - y)^2$) | `0.084` | `0.063` | **-0.021 (Loss decreased!)** |
+
+## Setting up the Training
+
+### Centering & Normalization
+
+### Why Center the Data?
+Centering shifts the data cloud so its center sits at the origin $(0, 0)$.
+
+* **Before centering:** The data is far from the origin, so even a small rotation of the decision boundary (e.g., a $6^\circ$ update) sweeps heavily through the entire data cloud, making the model **hard to optimize**.
+* **After centering:** The decision boundary pivots right through the center of the data. The same $6^\circ$ update barely moves the boundary relative to the points, making it **easier to optimize**.
+
+### Why Scale (Normalize) the Data?
+Scaling ensures all features contribute evenly to the loss landscape (e.g., in $L = \frac{1}{2}(w_0 x_0)^2 + \frac{1}{2}(w_1 x_1)^2$).
+
+* **Unscaled:** The loss contours are heavily elongated (e.g., a 5:1 ellipse). Plain gradient descent zig-zags inefficiently, requiring a tiny learning rate ($\eta = 0.07$, stable only for $\eta < 0.08$) and only getting halfway to the minimum in 10 steps.
+* **Standardized:** The loss contours become circular. Gradient descent takes a direct path straight to the minimum, allowing a much larger learning rate ($\eta = 0.30$, stable for $\eta < 2$) and arriving in 10 steps.
+
+#### Step-by-Step Pipeline
+1. **Original Data:** Raw features with arbitrary mean and spread.
+   * Example: `mean (4.5, 4.1)` · `sd (2.8, 2.0)`
+2. **Mean Subtraction (Zero-centering):** Shift the mean of every feature to 0.
+   * Code: `X -= X.mean(axis=0)`
+   * Result: `mean (0.0, 0.0)` · `sd (2.8, 2.0)`
+   
+   ```python
+    # images (N, 32, 32, 3): one μ, σ per channel
+    mean = X_train.mean(axis=(0, 1, 2))
+    std  = X_train.std(axis=(0, 1, 2)) + 1e-7  # +1e-7 prevents division by zero
+
+    # Apply the same train statistics to all splits
+    X_train = (X_train - mean) / std
+    X_val   = (X_val   - mean) / std
+    X_test  = (X_test  - mean) / std
+
+    # images: per channel · CIFAR-10 train
+    # mean (0.49, 0.48, 0.45) · sd (0.25, 0.24, 0.26)
+   ```
+   
+3. **Normalization (Scaling):** Divide by each feature's standard deviation so every feature has unit variance.
+   * Code: `X /= X.std(axis=0)`
+   * Result: `mean (0.0, 0.0)` · `sd (1.0, 1.0)`
+   
+   ```python
+    # one μ, σ per channel (NumPy: axis=(0, 1, 2))
+    norm = layers.Normalization(axis=-1)
+    norm.adapt(X_train)  # μ, σ — train only
+    
+    model = keras.Sequential([
+        norm,
+            layers.Flatten(),
+            layers.Dense(100, activation="relu"),
+            layers.Dense(10, activation="softmax"),
+        ])
+   ```
+
+### Issues while Processing
+
+- Leaking: Test data leaks into μ, σ. Accuracy inflated, silently
+- Double Scaling: Inputs of at most 0.004 instead of 1. Tiny gradients, training is very slow.
+- Inference Mismatch: Inputs on a different scale than in training. Confidently wrong.
+
+#### Processing Plan
+
+
+```python
+# 1. Split first
+X_train, X_val, X_test = ...
+
+# 2. Fit the SCALER on X_train only (learns μ and σ)
+scaler.fit(X_train)
+
+# 3. Transform ALL THREE sets using that same μ and σ
+X_train_scaled = scaler.transform(X_train)
+X_val_scaled   = scaler.transform(X_val)
+X_test_scaled  = scaler.transform(X_test)
+
+# 4. Now train (fit) the MODEL on the transformed training data
+model.fit(X_train_scaled, y_train)
+
+# 5. Evaluate the model on the transformed val/test data
+model.evaluate(X_val_scaled, y_val)
+model.evaluate(X_test_scaled, y_test)
+```
+
+## Data Augmentation
+
+Training accuracy keeps climbing, validation stalls: the network memorizes its training images. More, and more varied, training data narrows the gap.
+
+
+::: {.callout}
+
+More data is the best fix.
+But every new image has to be collected and labeled — by hand, at real cost.
+
+:::
+
+### Augmentation Options
+
+- Flip
+- Crop
+- Shift
+- Rotation
+- Brightness
+- Cutout
+
+
+::: {.callout-caution}
+
+Augmentation depends on the dataset. Digets can't alsways be flipped (6 -> 9)
+
+:::
+
+### Data Augmentation in Keras
+
+
+```python
+model = keras.Sequential([
+    layers.RandomFlip("horizontal"),
+    layers.RandomTranslation(0.1, 0.1),
+    layers.RandomZoom(0.1),
+    # — the network itself —
+    layers.Flatten(),
+    layers.Dense(100, activation="relu"),
+    layers.Dense(10,  activation="softmax"),
+])
+```
+
+#### Standalone Data Augmentation (No Network)
+
+```python
+aug = keras.Sequential([flip, shift, zoom])
+x_new = aug(x, training=True)
+```
+
+## Weight Initialization
+
+### Why not all zeros (or equal weights)?
+* **All weights equal (every layer constant):** Every neuron computes the same value, receives the same gradient, and takes the same update step—so after 100 steps they remain identical (*"100 units doing the work of one"*).
+* **Small random weights (every unit different):** Every neuron starts differently, allowing the units to learn different features and **specialize** over time.
+
+### Small Random Numbers
+Initialize the weight matrix using a Gaussian distribution with zero mean and standard deviation $\sigma = 0.01$ so every neuron starts differently:
+
+```python
+W = 0.01 * np.random.randn(n_out, n_in)
+```
+
+### Matched Variance: Xavier Initialization
+
+```python
+W = np.random.randn(n_out, n_in) / np.sqrt(n_in)
+```
+
+* **Formula:** $\sigma_W = \frac{1}{\sqrt{n_{in}}}$
+* **Key Idea:** $\text{Var}(z) = \text{Var}(x)$ — **Xavier** (Glorot, 2010). Activations and gradients shrink only slowly.
+* **Use Case:** For `tanh` & `sigmoid` — **not ReLU**.
+* **Visuals:** Histograms across layers 1 to 6 show activations (top row, `[-1, 1]`) and gradients (bottom row, `[-3, 3]`) maintaining a relatively steady spread, shrinking only gradually in deeper layers.
+
+### For ReLU: He Initialization
+
+```python
+W = np.random.randn(n_out, n_in) * np.sqrt(2 / n_in)
+x = np.maximum(0, x @ W.T)
+```
+
+* **Formula:** $\sigma_W = \sqrt{\frac{2}{n_{in}}}$
+* **Key Idea:** The deleted half restored — **He** (2015). Maintains a steady spread, both forward and backward.
+* **Use Case:** For `ReLU` — **our default**.
+
+### Initialization in Keras
+
+```python
+layers.Dense(100, activation="tanh") # Glorot: the default
+
+layers.Dense(100, activation="relu",
+             kernel_initializer="he_normal") # He: set it
+```
+
+## Batch Normalization
+
+For a batch of samples (e.g., 4 samples passing through the same network), each individual neuron produces one value of $z$ per sample—meaning **one neuron, 4 values of $z$**.
+
+### Step-by-Step Example
+
+1. **Input Activations ($z$) across the batch:**
+   `2.0  4.0  6.0  8.0`  
+   *Stats:* $\mu = 5.00 \cdot \sigma = 2.24$
+
+2. **Normalize ("the preprocessing move"):**
+   $$\hat{z} = \frac{z - \mu_B}{\sqrt{\sigma_B^2 + \epsilon}}$$
+   ` -1.34  -0.45  0.45  1.34`  
+   *Stats:* $\mu = 0 \cdot \sigma = 1$
+
+3. **Scale and Shift (learned parameters):**
+   $$\text{BN output} = \gamma \hat{z} + \beta$$
+   *(Example learned values: $\gamma = 1.2 \cdot \beta = 0.3$)*  
+   ` -1.31  -0.24  0.84  1.91`  
+   *Stats:* $\mu = 0.30 \cdot \sigma = 1.20$
+
+::: {.callout-note}
+
+Every neuron has its **own $\mu, \sigma$ computed from the batch**. *Never across the layer* and its own learned **$\gamma, \beta$**.
+
+:::
+
+### Batch Normalization in Keras
+
+
+```python
+model = keras.Sequential([
+    layers.Dense(100, use_bias=False,  # linear part — β replaces b
+                 kernel_initializer="he_normal"),  # ReLU follows → He
+    layers.BatchNormalization(),
+    layers.Activation("relu"),
+
+    layers.Dense(10, activation="softmax"),
+])
+```
+
+* **Normalize z, then activate:** `z` is the well-behaved Gaussian sum — ReLU output is not.
+* **Drop the bias:** `β` already shifts — `use_bias=False` on the `Dense` layer.
+
+## Monitoring the Learning Process
+
+The shape of the loss curve during the **first epochs** serves primarily as a **learning-rate ($\eta$) diagnosis** before evaluating anything else.
+
+![The shape of the first epochs is a learning-rate diagnosis — before anything else.](img/loss_curve.png)
+
+* **$\eta$ far too high (Diverges):** Loss increases over epochs instead of decreasing, moving away from a solution.
+* **$\eta$ too high (Plateaus high):** Loss drops initially but quickly flattens out, getting stuck at a higher loss value.
+* **$\eta$ too low (Slow, almost linear):** Loss decreases very slowly in a nearly straight line, taking too long to converge.
+* **$\eta$ good ✓:** Loss drops steeply at first and then smoothly levels off at a low value.
+
+### Searching a Learning Rate
+
+1. **Log scale:** $\eta$ lives in decades — `0.5, 0.05, 0.005` — never linearly like `0.5, 0.4, 0.3`.
+2. **Coarse to fine:** Find the right decade first, then refine inside it.
+3. **Random beats grid:** When only some hyperparameters matter, random search explores more distinct values of each one.
+
+#### Grid Search vs. Random Search (9 Trials)
+
+* **Grid search:** Tests only **3 values** of the important parameter → best score **0.20 of 0.88**.
+* **Random search:** Tests **9 values** of the important parameter → best score **0.76 of 0.88**
+
+### Plateau: Reduce the Learning Rate
+
+Use large steps early in training, and small steps to converge — **the curve says when.
+
+* **The Plot (Validation Loss vs. Epochs):** When validation loss flattens out (a plateau), the steps ($\eta$) are too big. Multiplying $\eta$ by `0.3` allows the loss to drop further and converge.
+
+## Adjust Learning Rate as Code
+
+```python
+    reduce_lr = callbacks.ReduceLROnPlateau(
+        monitor="val_loss",
+        min_delta=0.005,
+        factor=0.3,
+        patience=2,
+        min_lr=1e-5)
+
+    model.fit(X_train, y_train,
+            validation_data=(X_val, y_val),
+            callbacks=[reduce_lr])
+```
+
+### Stop at the Validation Minimum
+
+Stop training at the **best checkpoint** (the minimum of the validation loss) to avoid wasting epochs or hurting generalization.
+
+#### Reading the Train vs. Validation Gap
+
+* **Underfitting (no gap):** Both training and validation loss stay high and move closely together with little to no gap between them—the model hasn't learned enough yet.
+* **Overfitting (with a gap):** Training loss continues to drop while validation loss starts rising, creating a widening gap—the model is memorizing the training data.
+* **Best checkpoint:** The ringed validation minimum right before the curve turns upward.
+
+#### Key Parameters
+
+* **`patience`:** The curve is noisy — wait `6` epochs; `min_delta` sets what counts as an improvement.
+* **`restore_best_weights`:** Roll back to the ringed checkpoint, not the weights you stopped on. `ModelCheckpoint` also saves it to disk.[cite: 8]
+
+##### Implementation
+```python
+    stop = callbacks.EarlyStopping(
+        monitor="val_loss",
+        min_delta=0.005,
+        patience=6,
+        restore_best_weights=True)
+    save = callbacks.ModelCheckpoint(
+        "best.keras", save_best_only=True)
+
+    model.fit(X_train, y_train,
+            validation_data=(X_val, y_val),
+            callbacks=[stop, save])
+```
+
+## Regularization
+
+Three ways to make memorizing expensive:
+
+- More Data: he best fix — augmentation creates more of it from the images you have.
+- Smaller Model: Less capacity to memorize — but also less to learn with. Usually a worse trade.
+- Make Memorizing Expensive: Keep the big model: L2 weight decay and dropout.
+
+### L2 Weight Decay (Penalizing Large Weights)
+
+**Core Formula:**
+$$L = \underbrace{\frac{1}{N} \sum_i -\log p_{y_i}}_{\text{fit the data}} + \underbrace{\lambda \sum_w w^2}_{\text{penalty on large weights}}$$
+
+#### Why Penalize Large Weights?
+
+Given an input $x = (1, 1, 1, 1)$, two different weight vectors can produce the exact same score ($w \cdot x = 1.0$) and data loss:
+* **Concentrated (`w = (1, 0, 0, 0)`):** Uses only one input (a lookup rule) → $\sum w^2 = 1.00$
+* **Spread (`w = (0.25, 0.25, 0.25, 0.25)`):** Uses every input a little (spread evidence) → $\sum w^2 = 0.25$ ✓
+
+The L2 penalty **breaks the tie** toward the spread solution.
+
+#### How L2 Changes an SGD Step
+
+* **Derivative of the penalty for one weight:**
+  $$\frac{\partial}{\partial w_j} \left( \lambda \sum_k w_k^2 \right) = 2\lambda w_j$$
+* **Updated SGD step:**
+  $$w \leftarrow w - \underbrace{\eta \nabla_w L_{\text{data}}}_{\text{data step}} - \underbrace{2\eta\lambda w}_{\text{penalty step}}$$
+* **Takeaway:** The penalty step pulls every weight **toward zero**; the data step can pull it the other way.
+
+##### Implementation
+
+```python
+layers.Dense(100, activation="relu",
+             kernel_initializer="he_normal",
+             kernel_regularizer=
+                 regularizers.l2(1e-4)),
+```
+> Note: One argument per layer. $\lambda$ is a hyperparameter — pick it on the **validation split**.
+
+### Dropout (Drop Neurons at Random)
+
+During training, a fresh random mask is applied to the hidden layers for every batch (`batch 1`, `batch 2`, `batch 3`), temporarily disabling a random subset of neurons.
+
+* **Keep probability:** Each hidden neuron is kept with probability `0.5` (and dropped with probability `0.5`).
+* **Effect:** No neuron can rely on a fixed partner, which prevents co-adaptation and encourages the network to learn more robust, distributed representations.
+
+## Optimizers
+
+### Momentum: Remembered Direction
+Momentum accelerates SGD by keeping a moving average of past gradients (velocity), helping it push through flat regions and dampen oscillations across narrow valleys.
+
+* **Velocity / Moving Average ($m$):**
+  $$m \leftarrow \beta m + (1 - \beta)\nabla L$$
+* **Weight Update:**
+  $$w \leftarrow w - \eta m$$
+* **Key Idea:** Acts like a heavy ball rolling downhill—consistent gradient directions build up speed, while conflicting directions cancel out. (In the comparison below, Momentum achieves `L = 0.06` vs. SGD's `L = 0.83`, though it overshoots and loops more than Adam.)
+
+### Adam: A Step Size per Weight
+Adam combines **momentum** (remembered direction) with an **adaptive step size per weight**.
+
+### Update Equations
+* **Momentum ($m$ — remembered direction):**
+  $$m \leftarrow \beta_1 m + (1 - \beta_1)\nabla L$$
+* **Squared gradient moving average ($s$):**
+  $$s \leftarrow \beta_2 s + (1 - \beta_2)(\nabla L)^2$$
+* **Bias correction (corrects the zero start):**
+  $$\hat{m} = \frac{m}{1 - \beta_1^t}, \quad \hat{s} = \frac{s}{1 - \beta_2^t}$$
+* **Weight update (uses $\hat{m} / \sqrt{\hat{s}}$):**
+  $$w \leftarrow w - \eta \frac{\hat{m}}{\sqrt{\hat{s}} + \epsilon}$$[cite: 11]
+
+### Key Ideas & Defaults
+* **$\sqrt{\hat{s}}$ — a step size per weight:** Large gradients produce smaller steps, and small gradients produce larger ones — allowing one learning rate ($\eta$) for all weights.
+* **Defaults:** $\beta_1 = 0.9 \cdot \beta_2 = 0.999 \cdot \eta = 0.001$ ($\beta_1, \beta_2$ are rarely touched; $\eta$ is tuned).[cite: 11]
+
+### Optimizer in Keras
+
+
+```pyhton
+model.compile(
+    optimizer=optimizers.Adam(learning_rate=1e-3),  # the default
+    loss=keras.losses.SparseCategoricalCrossentropy(),
+    metrics=["accuracy"])
+
+# the classic alternative:
+optimizer=optimizers.SGD(learning_rate=1e-2, momentum=0.9)
+```
