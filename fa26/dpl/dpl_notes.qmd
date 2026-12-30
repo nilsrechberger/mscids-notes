@@ -15,7 +15,7 @@ Assign the image to one of a fixed set of categories. Input = Image (pixels as n
 - Illumination (Light and shadow)
 - Scale variations (Adult vs. baby cat)
 - Deformation (Special positions)
-- Background clutter (Much background, same colors)
+- Background clutter (Much background, same colours)
 - Intraclass variations (Different types of cats)
 - Occlusion (Hidden objects)
 - Understanding the scene
@@ -41,7 +41,7 @@ No obvious way to hard-code an algorithm for recognizing classes.
 - $y$: The ground truth. The correct label, stored as an integer index.
 - $\hat{y}$: The prediction. The model's guess (the hat means "estimated").
 - $X, y$: The whole dataset. The samples stacked as rows.
-- $(x_1, y_1) \dots (x_N, y_N)$: The training set. N labeled pairs, one image and its label each.
+- $(x_1, y_1) \dots (x_N, y_N)$: The training set. N labelled pairs, one image and its label each.
 - $Wx$: A common shortcut for $Wx + b$. The bias $b$ is often dropped from the notation for simplicity, but it is always there.
 
 ## Tensors
@@ -53,7 +53,7 @@ A tensor is simply a multi-dimensional grid (or array) of numbers used to repres
 - `s.shape = ()` — 0 axes — scalar
 - `v.shape = (3,)` — 1 axis — vector
 - `m.shape = (2, 2)` — 2 axes — matrix
-- `t.shape = (32, 32, 3)` — 3 axes — one color image
+- `t.shape = (32, 32, 3)` — 3 axes — one colour image
 - `b.shape = (50000, 32, 32, 3)` — 4 axes — a batch of images
 
 ### Training Data
@@ -69,7 +69,7 @@ A tensor is simply a multi-dimensional grid (or array) of numbers used to repres
 ### Class Encoding
 
 - The classes: $K$ labels. One per class.
-- Integer label: $y = 3$. Numbers suggest an order between classes that isn't there. Indices are names, not quantities
+- Integer label: $y = 3$. Numbers suggest an order between classes that isn't there. Indices are names, not quantities.
 - One-hot: $(0, 0, 0, 1, 0, \dots, 0)$. $K$ slots, a single 1 at index 3. No false order, and it reads as a probability distribution: 100% cat.
 
 ## Flattening: An Image as a Vector
@@ -147,7 +147,7 @@ y_pred[i] = np.argmax(np.bincount(votes)) # identify the majority label
 
 Every point in the plane is coloured by the answer kNN gives there. Small $k$ follows the training data closely, noise included. Large $k$ averages over it. Which $k$ is right is not written in the training set, we choose it.
 
-## Hyperparameter
+## Hyperparameters
 
 ### Idea 1: Pick $k$ on the Data We Trained on
 
@@ -664,11 +664,11 @@ model.evaluate(X_test, y_test)
 
 # Block 3: Training and Optimizing Neural Networks
 
-## Bakcpropagation
+## Backpropagation
 
 Backpropagation computes how much each parameter (weights and bias) contributes to the final loss using the **chain rule** over a computational graph.
 
-## 1. Forward Pass (Computational Graph)
+### 1. Forward Pass (Computational Graph)
 Data flows left to right through five simple operations:
 
 1. **Multiply input 1:** $m_1 = w_1 x_1$
@@ -677,7 +677,7 @@ Data flows left to right through five simple operations:
 4. **Activation (Sigmoid):** $p = \sigma(z)$
 5. **Loss (Squared Error):** $L = \frac{1}{2}(p - y)^2$
 
-## 2. The Chain Rule Components
+### 2. The Chain Rule Components
 During the backward pass (right to left), each node uses three concepts:
 
 * **Local gradient:** The node's own derivative (how its output reacts to its input).
@@ -716,7 +716,7 @@ Working backward from the loss $L$ to the parameters ($w_1, w_2, b$):
    $$L = \frac{1}{2}(p - y)^2 = \frac{1}{2}(0.59 - 1)^2 = 0.084 \text{ (rounded to } 0.08\text{)}$$
 
 #### 3. Backpropagation & Parameter Update
-After computing gradients and applying a gradient descent step (with grey = before, dark = after):
+After computing gradients and applying a gradient descent step:
 
 | Node / Parameter | Before | After | Change |
 | :--- | :---: | :---: | :---: |
@@ -731,15 +731,15 @@ After computing gradients and applying a gradient descent step (with grey = befo
 
 ## Setting up the Training
 
-### Centering & Normalization
+### Centring & Normalization
 
-### Why Center the Data?
-Centering shifts the data cloud so its center sits at the origin $(0, 0)$.
+#### Why Centre the Data?
+Centring shifts the data cloud so its centre sits at the origin $(0, 0)$.
 
-* **Before centering:** The data is far from the origin, so even a small rotation of the decision boundary (e.g., a $6^\circ$ update) sweeps heavily through the entire data cloud, making the model **hard to optimize**.
-* **After centering:** The decision boundary pivots right through the center of the data. The same $6^\circ$ update barely moves the boundary relative to the points, making it **easier to optimize**.
+* **Before centring:** The data is far from the origin, so even a small rotation of the decision boundary (e.g., a $6^\circ$ update) sweeps heavily through the entire data cloud, making the model **hard to optimize**.
+* **After centring:** The decision boundary pivots right through the centre of the data. The same $6^\circ$ update barely moves the boundary relative to the points, making it **easier to optimize**.
 
-### Why Scale (Normalize) the Data?
+#### Why Scale (Normalize) the Data?
 Scaling ensures all features contribute evenly to the loss landscape (e.g., in $L = \frac{1}{2}(w_0 x_0)^2 + \frac{1}{2}(w_1 x_1)^2$).
 
 * **Unscaled:** The loss contours are heavily elongated (e.g., a 5:1 ellipse). Plain gradient descent zig-zags inefficiently, requiring a tiny learning rate ($\eta = 0.07$, stable only for $\eta < 0.08$) and only getting halfway to the minimum in 10 steps.
@@ -748,7 +748,7 @@ Scaling ensures all features contribute evenly to the loss landscape (e.g., in $
 #### Step-by-Step Pipeline
 1. **Original Data:** Raw features with arbitrary mean and spread.
    * Example: `mean (4.5, 4.1)` · `sd (2.8, 2.0)`
-2. **Mean Subtraction (Zero-centering):** Shift the mean of every feature to 0.
+2. **Mean Subtraction (Zero-centring):** Shift the mean of every feature to 0.
    * Code: `X -= X.mean(axis=0)`
    * Result: `mean (0.0, 0.0)` · `sd (2.8, 2.0)`
    
@@ -783,13 +783,13 @@ Scaling ensures all features contribute evenly to the loss landscape (e.g., in $
         ])
    ```
 
-### Issues while Processing
+### Issues while Preprocessing
 
 - Leaking: Test data leaks into μ, σ. Accuracy inflated, silently
 - Double Scaling: Inputs of at most 0.004 instead of 1. Tiny gradients, training is very slow.
 - Inference Mismatch: Inputs on a different scale than in training. Confidently wrong.
 
-#### Processing Plan
+#### Preprocessing Plan
 
 
 ```python
@@ -817,10 +817,10 @@ model.evaluate(X_test_scaled, y_test)
 Training accuracy keeps climbing, validation stalls: the network memorizes its training images. More, and more varied, training data narrows the gap.
 
 
-::: {.callout}
+::: {.callout-note}
 
 More data is the best fix.
-But every new image has to be collected and labeled — by hand, at real cost.
+But every new image has to be collected and labelled — by hand, at real cost.
 
 :::
 
@@ -836,7 +836,7 @@ But every new image has to be collected and labeled — by hand, at real cost.
 
 ::: {.callout-caution}
 
-Augmentation depends on the dataset. Digets can't alsways be flipped (6 -> 9)
+Augmentation depends on the dataset. Digits can't always be rotated (6 -> 9).
 
 :::
 
@@ -914,22 +914,22 @@ For a batch of samples (e.g., 4 samples passing through the same network), each 
 
 1. **Input Activations ($z$) across the batch:**
    `2.0  4.0  6.0  8.0`  
-   *Stats:* $\mu = 5.00 \cdot \sigma = 2.24$
+   *Stats:* $\mu = 5.00,\ \sigma = 2.24$
 
 2. **Normalize ("the preprocessing move"):**
    $$\hat{z} = \frac{z - \mu_B}{\sqrt{\sigma_B^2 + \epsilon}}$$
    ` -1.34  -0.45  0.45  1.34`  
-   *Stats:* $\mu = 0 \cdot \sigma = 1$
+   *Stats:* $\mu = 0,\ \sigma = 1$
 
 3. **Scale and Shift (learned parameters):**
    $$\text{BN output} = \gamma \hat{z} + \beta$$
-   *(Example learned values: $\gamma = 1.2 \cdot \beta = 0.3$)*  
+   *(Example learned values: $\gamma = 1.2,\ \beta = 0.3$)*  
    ` -1.31  -0.24  0.84  1.91`  
-   *Stats:* $\mu = 0.30 \cdot \sigma = 1.20$
+   *Stats:* $\mu = 0.30,\ \sigma = 1.20$
 
 ::: {.callout-note}
 
-Every neuron has its **own $\mu, \sigma$ computed from the batch**. *Never across the layer* and its own learned **$\gamma, \beta$**.
+Every neuron has its **own $\mu, \sigma$ computed from the batch** (*never across the layer*) and its own learned **$\gamma, \beta$**.
 
 :::
 
@@ -970,15 +970,15 @@ The shape of the loss curve during the **first epochs** serves primarily as a **
 #### Grid Search vs. Random Search (9 Trials)
 
 * **Grid search:** Tests only **3 values** of the important parameter → best score **0.20 of 0.88**.
-* **Random search:** Tests **9 values** of the important parameter → best score **0.76 of 0.88**
+* **Random search:** Tests **9 values** of the important parameter → best score **0.76 of 0.88**.
 
 ### Plateau: Reduce the Learning Rate
 
-Use large steps early in training, and small steps to converge — **the curve says when.
+Use large steps early in training, and small steps to converge — **the curve says when**.
 
 * **The Plot (Validation Loss vs. Epochs):** When validation loss flattens out (a plateau), the steps ($\eta$) are too big. Multiplying $\eta$ by `0.3` allows the loss to drop further and converge.
 
-## Adjust Learning Rate as Code
+### Adjust Learning Rate as Code
 
 ```python
     reduce_lr = callbacks.ReduceLROnPlateau(
@@ -1001,12 +1001,12 @@ Stop training at the **best checkpoint** (the minimum of the validation loss) to
 
 * **Underfitting (no gap):** Both training and validation loss stay high and move closely together with little to no gap between them—the model hasn't learned enough yet.
 * **Overfitting (with a gap):** Training loss continues to drop while validation loss starts rising, creating a widening gap—the model is memorizing the training data.
-* **Best checkpoint:** The ringed validation minimum right before the curve turns upward.
+* **Best checkpoint:** The validation minimum, right before the curve turns upward.
 
 #### Key Parameters
 
 * **`patience`:** The curve is noisy — wait `6` epochs; `min_delta` sets what counts as an improvement.
-* **`restore_best_weights`:** Roll back to the ringed checkpoint, not the weights you stopped on. `ModelCheckpoint` also saves it to disk.[cite: 8]
+* **`restore_best_weights`:** Roll back to the best checkpoint, not the weights you stopped on. `ModelCheckpoint` also saves it to disk.
 
 ##### Implementation
 ```python
@@ -1025,9 +1025,9 @@ Stop training at the **best checkpoint** (the minimum of the validation loss) to
 
 ## Regularization
 
-Three ways to make memorizing expensive:
+Three ways to reduce overfitting:
 
-- More Data: he best fix — augmentation creates more of it from the images you have.
+- More Data: The best fix — augmentation creates more of it from the images you have.
 - Smaller Model: Less capacity to memorize — but also less to learn with. Usually a worse trade.
 - Make Memorizing Expensive: Keep the big model: L2 weight decay and dropout.
 
@@ -1039,6 +1039,7 @@ $$L = \underbrace{\frac{1}{N} \sum_i -\log p_{y_i}}_{\text{fit the data}} + \und
 #### Why Penalize Large Weights?
 
 Given an input $x = (1, 1, 1, 1)$, two different weight vectors can produce the exact same score ($w \cdot x = 1.0$) and data loss:
+
 * **Concentrated (`w = (1, 0, 0, 0)`):** Uses only one input (a lookup rule) → $\sum w^2 = 1.00$
 * **Spread (`w = (0.25, 0.25, 0.25, 0.25)`):** Uses every input a little (spread evidence) → $\sum w^2 = 0.25$ ✓
 
@@ -1064,7 +1065,7 @@ layers.Dense(100, activation="relu",
 
 ### Dropout (Drop Neurons at Random)
 
-During training, a fresh random mask is applied to the hidden layers for every batch (`batch 1`, `batch 2`, `batch 3`), temporarily disabling a random subset of neurons.
+During training, a fresh random mask is applied to the hidden layers for every sample at each step, temporarily disabling a random subset of neurons.
 
 * **Keep probability:** Each hidden neuron is kept with probability `0.5` (and dropped with probability `0.5`).
 * **Effect:** No neuron can rely on a fixed partner, which prevents co-adaptation and encourages the network to learn more robust, distributed representations.
@@ -1078,7 +1079,7 @@ Momentum accelerates SGD by keeping a moving average of past gradients (velocity
   $$m \leftarrow \beta m + (1 - \beta)\nabla L$$
 * **Weight Update:**
   $$w \leftarrow w - \eta m$$
-* **Key Idea:** Acts like a heavy ball rolling downhill—consistent gradient directions build up speed, while conflicting directions cancel out. (In the comparison below, Momentum achieves `L = 0.06` vs. SGD's `L = 0.83`, though it overshoots and loops more than Adam.)
+* **Key Idea:** Acts like a heavy ball rolling downhill—consistent gradient directions build up speed, while conflicting directions cancel out. (In the lecture's comparison, Momentum achieves `L = 0.06` vs. SGD's `L = 0.83`, though it overshoots and loops more than Adam.)
 
 ### Adam: A Step Size per Weight
 Adam combines **momentum** (remembered direction) with an **adaptive step size per weight**.
@@ -1091,16 +1092,16 @@ Adam combines **momentum** (remembered direction) with an **adaptive step size p
 * **Bias correction (corrects the zero start):**
   $$\hat{m} = \frac{m}{1 - \beta_1^t}, \quad \hat{s} = \frac{s}{1 - \beta_2^t}$$
 * **Weight update (uses $\hat{m} / \sqrt{\hat{s}}$):**
-  $$w \leftarrow w - \eta \frac{\hat{m}}{\sqrt{\hat{s}} + \epsilon}$$[cite: 11]
+  $$w \leftarrow w - \eta \frac{\hat{m}}{\sqrt{\hat{s}} + \epsilon}$$
 
 ### Key Ideas & Defaults
 * **$\sqrt{\hat{s}}$ — a step size per weight:** Large gradients produce smaller steps, and small gradients produce larger ones — allowing one learning rate ($\eta$) for all weights.
-* **Defaults:** $\beta_1 = 0.9 \cdot \beta_2 = 0.999 \cdot \eta = 0.001$ ($\beta_1, \beta_2$ are rarely touched; $\eta$ is tuned).[cite: 11]
+* **Defaults:** $\beta_1 = 0.9,\ \beta_2 = 0.999,\ \eta = 0.001$ ($\beta_1, \beta_2$ are rarely touched; $\eta$ is tuned).
 
 ### Optimizer in Keras
 
 
-```pyhton
+```python
 model.compile(
     optimizer=optimizers.Adam(learning_rate=1e-3),  # the default
     loss=keras.losses.SparseCategoricalCrossentropy(),
@@ -1178,7 +1179,7 @@ Highlights top-to-bottom changes in brightness.
 ```
 
 #### Blur
-Averages each $3 \times 3$ neighborhood to smooth the image.
+Averages each $3 \times 3$ neighbourhood to smooth the image.
 
 ```text
 1/9  1/9  1/9
@@ -1187,7 +1188,7 @@ Averages each $3 \times 3$ neighborhood to smooth the image.
 ```
 
 #### Sharpen
-Amplifies the center pixel relative to its direct neighbors to enhance contrast and edges.
+Amplifies the centre pixel relative to its direct neighbours to enhance contrast and edges.
 
 ```text
  0  -1   0
@@ -1231,11 +1232,13 @@ Pooling downsamples a feature map using a **fixed rule** — it has **0 paramete
 
 #### Types of Pooling (Example: `4 × 4` map, `2 × 2` window, stride `2`)
 Reduces **16 numbers $\rightarrow$ 4 numbers**:
+
 * **Max pooling:** Keeps the strongest response in each window (e.g., `7, 4 / 3, 6`).
 * **Average pooling:** Smooths the response by taking the average of each window (e.g., `4, 2 / 2, 4`).
 
 #### Output Size Formula
 $$\frac{W - F + 2P}{S} + 1$$
+
 * **Example:** $\frac{4 - 2 + 2(0)}{2} + 1 = \mathbf{2}$ (a `2 × 2` output map).
 
 #### Keras Implementation
@@ -1246,7 +1249,7 @@ MaxPooling2D(pool_size=2)
 
 ### A $1 \times 1$ Convolution Mixes Channels
 
-Mixes information across **channels (depth)**, **not space**—no neighboring pixels are read.
+Mixes information across **channels (depth)**, **not space**—no neighbouring pixels are read.
 
 #### Formula
 $$y_{i,j} = \sum_{c=1}^{C_{\text{in}}} w_c x_{c,i,j} + b$$
@@ -1345,7 +1348,7 @@ keras.applications.MobileNetV2(weights="imagenet")
 
 ### Transfer Learning: Keep the Backbone, Learn a New Head
 
-Reuse a pretrained **backbone** trained on 1.2 M ImageNet photos as-is, and only train a new **head** on your own data.
+Reuse a pretrained **backbone** trained on 1.28 M ImageNet photos as-is, and only train a new **head** on your own data.
 
 * **The early layers are generic:** Edges and textures are the same for cats, cars, and X-rays.
 * **Hierarchy of kept features:**
@@ -1409,7 +1412,7 @@ Two questions decide the strategy: **how much data** you have, and **how close i
 
 ## Looking inside of Models
 
-As a single photo (a coffee cup on a saucer) passes through VGG16, the feature maps shift from detailed color/edge responses to sparse, high-level object detections. In the visualizations, **dark = strong response**.
+As a single photo (a coffee cup on a saucer) passes through VGG16, the feature maps shift from detailed colour/edge responses to sparse, high-level object detections. In the visualizations, **dark = strong response**.
 
 ### Layer-by-Layer Comparison
 
@@ -1417,7 +1420,7 @@ As a single photo (a coffee cup on a saucer) passes through VGG16, the feature m
 
 | Layer | Feature Maps | Kernel Shape | What It Detects |
 | :--- | :---: | :---: | :--- |
-| **Conv layer 1 of 13** | `64` maps of `224 × 224` *(6 shown)* | `3 × 3 × 3` *(visualized as colors)* | **Colors & edges** — each kernel above produces the map directly below it. |
+| **Conv layer 1 of 13** | `64` maps of `224 × 224` *(6 shown)* | `3 × 3 × 3` *(visualized as colours)* | **Colours & edges** — each kernel above produces the map directly below it. |
 | **Conv layer 7 of 13** | `256` maps of `56 × 56` *(6 shown)* | `3 × 3 × 256` *(no picture)* | **Parts, in a few places** — responses become more localized and abstract. |
 | **Conv layer 13 of 13** | `512` maps of `14 × 14` *(6 shown)* | `3 × 3 × 512` *(no picture)* | **Almost all zero** — fires specifically on the cup. |
 
@@ -1425,9 +1428,9 @@ $$
 A_k = \text{ReLU}(w_k * X + b_k)
 $$
 
-### Grad-CAM:
+### Grad-CAM
 
-Use backpropagation to find out which final feature maps contribute most to a target class and visualize where in the image that evidence is located. Unlike standard training, the gradient of $\log p(\text{espresso})$ is taken with respect to the **last feature maps**, not the weights.
+Use backpropagation to find out which final feature maps contribute most to a target class and visualize where in the image that evidence is located. Unlike standard training, the gradient of the class score (e.g., *"espresso"*, before the softmax) is taken with respect to the **last feature maps**, not the weights.
 
 #### The 5 Steps
 
@@ -1437,7 +1440,7 @@ Use backpropagation to find out which final feature maps contribute most to a ta
 4. **Weighted and added:** Compute a weighted sum of the feature maps and set negative values to zero (ReLU).
 5. **Laid over the photo:** Upsample and overlay the resulting heatmap onto the original image (**red = evidence for the class**, highlighting the espresso inside the cup).
 
-### Improving CNNs
+### Learning Goals
 
 1. **The Layer:** Compute one output value of a filter and the total parameters of a convolutional layer: $K \cdot (F \cdot F \cdot C_{\text{in}} + 1)$.
 2. **Building:** Compute output sizes with stride and padding, and fix a Keras CNN.
@@ -1487,7 +1490,7 @@ The vocabulary lists every token seen in the training texts and assigns each one
 
 > Note: The numbers are names, not amounts (`learning = 3` is not three times `love = 1`). In Keras, index `0` is reserved for padding (fillers) and `1` for `[UNK]`, so real words start at `2`.
 
-### On-hot Encoding
+### One-hot Encoding
 
 Each token becomes a vector as long as the vocabulary: a `1` at its index, `0` everywhere else.
 
@@ -1510,7 +1513,7 @@ One row per token, one column per vocabulary entry:
 
 #### Disadvantage
 
-- To long: One number per vocabulary word: 20,000 numbers, almost all 0.
+- Too long: One number per vocabulary word: 20,000 numbers, almost all 0.
 - No similarity: Every pair of words is equally far apart, whatever the words mean.
 - No Order: Add up the vectors of a text and the order is gone: “not good” and “good not” give the same vector.
 
@@ -1529,12 +1532,13 @@ An embedding gives each word a short vector of real numbers. Words used in simil
 ::: {.callout-important}
 
 Directions carry meaning
+
 - `king - man + woman ≈ queen`
 - `Paris - France + Germany ≈ Berlin`
 
 :::
 
-#### Embeding Models
+#### Embedding Models
 
 * **GloVe** (Global Vectors; Pennington et al., 2014)
   * Matrix factorization on word co-occurrence statistics
@@ -1564,6 +1568,7 @@ $$
 
 * **Input ($x^T$):** One-hot vector of *learning*, drawn beside the rows: `[0, 0, 0, 1]`
 * **Weight Matrix ($W$, $4 \times 2$):** Trained by backprop:
+
   | Word | Feature 1 | Feature 2 |
   | :--- | :---: | :---: |
   | `i` | 0.2 | -0.4 |
@@ -1587,7 +1592,7 @@ $$
 h_t = f(h_{t-1}, x_t)
 $$
 
-Parameters are shared across all steps. The state carries information forward: it can memorise, and it feeds the next step or the next layer
+Parameters are shared across all steps. The state carries information forward: it can memorize, and it feeds the next step or the next layer.
 
 #### Hidden-State Update
 
@@ -1607,7 +1612,7 @@ At each time step $t$, the cell takes the previous hidden state $h_{t-1}$ and cu
 
 ![Inside a simple cell (Elman)](img/elman_cell.png)
 
-## Forward Propagation Computation
+#### Forward Propagation Computation
 * **Affine transformation** of the inputs (as seen for MLPs).
 * **Non-linear activation function**, e.g., $g(z) = \tanh(z)$.
 
@@ -1643,6 +1648,7 @@ model.summary()
 ## Bidirectional RNNs
 
 To capture the full meaning, a Bidirectional RNN processes the sequence in both directions:
+
 * **Forward RNN:** Reads the sequence left-to-right (captures left context).
 * **Backward RNN:** Reads the sequence right-to-left (captures right context).
 * **Concatenated hidden states:** At each time step, the forward and backward hidden states are concatenated. This gives the contextual representation of a word (like *"terribly"*) **both left and right context**.
@@ -1691,10 +1697,12 @@ A recurrent cell designed to fix the vanishing gradient problem.
 
 ### How It Works
 Unlike a simple RNN (which only has one state $h_t$), each LSTM step has **two states**:
+
 * **Cell state ($c_t$):** Long-term memory.
 * **Hidden state ($h_t$):** Short-term / working memory and the output of the step.
 
 **Three gates** decide what happens to the cell state at each step:
+
 1. **Forget** (remove)
 2. **Input** (write)
 3. **Output** (read)
@@ -1723,7 +1731,7 @@ The sigmoid decides how much to write, the tanh decides what. Same inputs, diffe
 
 #### Cell Update
 
-The new cell state in two steps, with the gates from the last two teps:
+The new cell state in two steps, with the gates from the last two steps:
 
 - Forget: $f_t \circ c_{t−1}$ keeps part of the old cell state.
 - Write: $i_t \circ \tilde{c}_t$ adds part of the candidate.
@@ -1742,12 +1750,12 @@ $$
 2. **Squash:** Apply $\tanh$ to the new cell state: $\tanh(c_t)$.
 3. **Multiply:** Compute $h_t = o_t \circ \tanh(c_t)$ — this becomes both the cell's output and the next step's hidden state.
 
-## Equations
+##### Equations
 
 $$o_t = \sigma\left(W_o \cdot [h_{t-1}, x_t] + b_o\right)$$
 $$h_t = o_t \circ \tanh(c_t)$$
 
-::: {.callout}
+::: {.callout-note}
 
 $h_t$ does two jobs: it is the output of the cell at this step, and the hidden state the next step reads. The cell state $c_t$ stays inside the cell.
 
@@ -1757,7 +1765,7 @@ $h_t$ does two jobs: it is the output of the cell at this step, and the hidden s
 
 Per timestep $t$, from the input $x_t$, the previous hidden state $h_{t-1}$, and the previous cell state $c_{t-1}$:
 
-## Gates (Sigmoid Function)
+#### Gates (Sigmoid Function)
 * **Forget gate** *(what to keep of the old cell state)*:
   $$f_t = \sigma\left(W_f \cdot [h_{t-1}, x_t] + b_f\right)$$
 * **Input gate** *(what of the new content to write)*:
@@ -1765,7 +1773,7 @@ Per timestep $t$, from the input $x_t$, the previous hidden state $h_{t-1}$, and
 * **Output gate** *(what of the cell to expose)*:
   $$o_t = \sigma\left(W_o \cdot [h_{t-1}, x_t] + b_o\right)$$
 
-## Content & States
+#### Content & States
 * **New cell content** *(the candidate)*:
   $$\tilde{c}_t = \tanh\left(W_c \cdot [h_{t-1}, x_t] + b_c\right)$$
 * **Cell state** *(forget some, write some)*:
@@ -1866,8 +1874,365 @@ Step 1 asks: *how well does value $\boldsymbol{h}_i$ match query $\boldsymbol{s}
 
 | Variant | Formula | Learned Parameters | Lengths | Note |
 | :--- | :--- | :--- | :--- | :--- |
-| **Dot product** *(step-by-step slide version)* | $e_i = \boldsymbol{s}^T \boldsymbol{h}_i$ | Nothing | $d_1 = d_2$ | Used in Transformers, divided by $\sqrt{d}$ (Block 6) |
+| **Dot product** | $e_i = \boldsymbol{s}^T \boldsymbol{h}_i$ | Nothing | $d_1 = d_2$ | Used in Transformers, divided by $\sqrt{d}$ (Block 6) |
 | **Multiplicative** *(Luong et al., 2015)* | $e_i = \boldsymbol{s}^T \boldsymbol{W} \boldsymbol{h}_i$ | One matrix $\boldsymbol{W} \in \mathbb{R}^{d_2 \times d_1}$ | Any $d_1, d_2$ | The model learns which directions to compare |
 | **Additive** *(Bahdanau et al., 2015 — first attention paper)* | $e_i = \boldsymbol{v}^T \tanh(\boldsymbol{W}_1 \boldsymbol{h}_i + \boldsymbol{W}_2 \boldsymbol{s})$ | $\boldsymbol{W}_1, \boldsymbol{W}_2, \boldsymbol{v}$ (a small one-layer network) | Any $d_1, d_2$; size $d_3$ is a hyperparameter | The slowest of the three |
+
+# Block 6: Transformers
+
+## Issues of RNNs
+
+1.  Distant words are many steps apart: An RNN reads one word per step. The steps between two words grow with their distance.
+2.  One word after the other: Ten words mean ten steps one after the other, in the forward and in the backward pass. The longer the texts and the larger the data set, the more this costs.
+
+## Self-Attention
+
+Self-attention applies the attention mechanism **inside one sentence**: queries, keys, and values all come from the same words, with **no RNN** at all.
+
+* **RNN:** Words are processed sequentially (`chef` $\rightarrow$ `ate`: 8 steps, one after the other).
+* **Self-attention:** All words are processed at once via one matrix product (`ate` $\rightarrow$ `chef`: 1 step).
+
+$$Z = \mathrm{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V$$
+
+Where $Q = XW_Q$, $K = XW_K$, $V = XW_V$, and both $X$ and $Z$ have one row per word (the $\sqrt{d_k}$ scaling is covered in "Scaling the Dot Product").
+
+### Key Advantages
+
+* **Every word reaches every other word in one step**, at any distance—unlike an RNN, where the first word reaches the last only through all the steps in between.
+* **No loop over the words:** A few matrix products compute all outputs at once, in parallel on a GPU.
+* **Stackable:** $Z$ has the same shape as $X$, so many of these layers can be stacked.
+* **Issue 1 solved:** Every word reaches every other word in **one step**, however far apart.
+* **Issue 2 solved:** No word waits for the one before, so all words are computed **in parallel**.
+
+::: {.callout-caution}
+
+Long texts: attention grows much faster. A text twice as long costs four times as much.
+
+:::
+
+
+### RNN vs. Transformer: Attention Replaces Recurrence
+
+| Feature | RNN with attention (Block 5) | Transformer (*"Attention Is All You Need"*, Vaswani et al., 2017) |
+| :--- | :--- | :--- |
+| **Reads the sentence** | One word after the other | All words at once |
+| **Steps between words** | Grow with their distance | Always 1 |
+| **Attention** | Only from the decoder to the encoder | In the encoder, in the decoder, and between them |
+
+## Encoder and Decoder
+
+* **Origin:** *"Attention Is All You Need"* (Vaswani et al., 2017).
+* **Structure:** Similar to Seq2Seq, the general architecture consists of an encoding part, a decoding part, and a connection between them.
+* **Encoder:** Reads the input sentence (e.g., `Vado in spiaggia`).
+* **Decoder:** Writes the output one word at a time (e.g., `I go to the beach`).
+
+### Stacks
+
+* **Encoder:** A stack of $n$ encoder modules, all identical in structure.
+* **Decoder:** A stack of $n$ decoder modules, all identical in structure.
+* **Weights:** There is no weight sharing between modules; they have the same structure but different weights.
+* **Connection:** The final encoder output connects to every decoder module in the stack.
+
+### Inside a Layer
+
+* **Encoder:** Self-attention layer + feed-forward layer (with `Add & Norm` around each sub-layer; repeated 6× in the diagram).
+* **Decoder:** Self-attention layer (masked) + encoder/decoder attention + feed-forward layer (with `Add & Norm` around each sub-layer; repeated 6× in the diagram), followed by `Linear` and `Softmax` layers to produce output probabilities.
+
+### Input Embedding
+
+* Each word (or token) in the input sequence is converted into a vector that captures its meaning (e.g., `cat: [0.2, 0.6]`, `dog: [0.22, 0.58]`, `car: [-0.7, -0.55]`).
+* **Limitation:** The vector is fixed per word—for example, *bank* gets the exact same vector in *"river bank"* and *"bank account"* because the embedding does not see the other words.
+
+#### Weights from Pairwise Similarity
+
+The simplest version uses word embeddings directly, with no learned parameters:
+
+1. **Compare every pair of words** with the dot product: $s_{ij} = x_i \cdot x_j$. Similar vectors give a large number (for $n$ words, this forms an $n \times n$ symmetric grid since $x_i \cdot x_j = x_j \cdot x_i$).
+2. **Softmax each row:** Scores for word $i$ become weights $a_{ij}$ that sum to $1$.
+3. **Weighted sum:** $z_i = \sum_j a_{ij} x_j$ becomes the new vector for word $i$.
+
+##### The Problem
+
+* **A. Itself wins:** Every word is most similar to itself (the diagonal dominates).
+* **B. Similar $\neq$ useful:** In *"the animal ... because **it** was tired"*, *it* must find *animal*, which is not similar.
+* **C. Asking = being found:** The similarity matrix is symmetric ($\text{bank} \rightarrow \text{river}$ is $0.7$, so $\text{river} \rightarrow \text{bank}$ is $0.7$ too). *Bank* needs *river* to know its meaning, but *river* does not need *bank*.
+* **Fix:** Learn one version of each word to ask (**query**) and one to be found (**key**).
+
+### Query, Key, and Value
+
+#### Learned Projections
+
+| Vector | Formula | Purpose |
+| :--- | :--- | :--- |
+| **Query** | $q_i = x_i W_Q$ | To ask (e.g., bank: *"Which kind of bank am I?"*) |
+| **Key** | $k_j = x_j W_K$ | To be found (e.g., river: *"I am about water"*) |
+| **Value** | $v_j = x_j W_V$ | To pass on if the answer fits |
+
+> Note: Every word asks, answers, and passes on; $W_Q, W_K, W_V$ are learned.
+
+#### 3 Steps
+
+1. **Score:** $s_{ij} = q_i \cdot k_j$ (how well answer $j$ fits question $i$)
+2. **Softmax:** $a_{ij} = \mathrm{softmax}_j(s_{ij})$ (weights sum to 1)
+3. **Weighted sum:** $z_i = \sum_j a_{ij} v_j$ (weighted mix of all values)
+
+#### Key Intuition
+
+* **$q \cdot k$ decides *where* to look; $v$ decides *what* to take.**
+* **Why separate key and value?** *River* is found because it is about water (**key**), but passes on *"the land by a river"* (**value**). With $k = v$, one vector would have to do both jobs.
+* **Soft lookup vs. lookup table:** Unlike a hard lookup table (one key matches, you get its value), attention matches every key a bit and outputs a weighted average of all values.
+* **Example (`bank` in *"we sat by the river bank"*):** With learned $Q, K, V$, `bank` attends strongly to `river` ($0.60$) and less to itself ($0.19$), compared to the raw similarity first try (`river`: $0.21$, `bank`: $0.29$).
+
+### Attention Is Not Quite All You Need
+
+#### Self-Attention vs. Feed-Forward
+* **Self-attention:** Words **exchange information**. Each output is a weighted average of the values, so it only mixes.
+* **Feed-forward:** Each word **computes on its own** via a small MLP with ReLU.
+
+$$\mathrm{FFN}(z_i) = \mathrm{ReLU}(z_i W_1 + b_1) W_2 + b_2$$
+
+* **Dimensions:** $512 \rightarrow 2048 \rightarrow 512$ ($d_{\mathrm{model}} \rightarrow d_{\mathrm{ff}} \rightarrow d_{\mathrm{model}}$).
+* **Adds non-linearity:** Without it, a layer could only mix the words; ReLU provides the non-linearity.
+* **Shared weights & parallelism:** The same $W_1, W_2$ are applied to every word (every FF box is the same network), so all words run in parallel.
+* **Parameter heavy:** Holds about **2/3 of a layer's parameters** (2.1M of 3.1M in the original paper).
+
+## Residual Connections
+
+$$x_{\text{out}} = x + F(x)$$
+
+Where $F$ is either the self-attention or feed-forward sub-layer (in Keras: `Add()([x, F(x)])`).
+
+* **Learned correction:** Borrowed from ResNet (Block 4), the sub-layer only learns a *correction* $F(x)$. If $F = 0$, $x$ passes through unchanged.
+* **Direct gradient path:**
+  $$\frac{\partial x_{\text{out}}}{\partial x} = 1 + \frac{\partial F}{\partial x}$$
+  Along the skip connections, the gradient is multiplied by $1$ at every `+`.
+  * *Without skips:* $0.5 \cdot 0.5 \cdot 0.5 \cdot 0.5 = 0.06$ (one factor per sub-layer).
+  * *Direct path:* $1 \cdot 1 \cdot 1 \cdot 1 = 1$, no matter how deep the stack.
+* **Why it matters:** Attention fixed the distance between words; residual skips fix the depth path across layers.
+* **Scale:** Every sub-layer has its own skip connection—12 in the paper's 6-layer encoder (and GPT-3 has 96 layers).
+
+## Layer Normalization
+
+$$x_{\text{out}} = \mathrm{LayerNorm}(x + F(x))$$
+
+Shown as **"Add & Norm"** in the Transformer diagram (in Keras: `LayerNormalization()`).
+
+* **The problem:** Because the layers below keep changing, the numbers a layer receives shift during training. Normalizing holds them at mean $0$ and standard deviation $1$ (just like batch norm in Block 3).
+* **After every residual:** Since $x + F(x)$ adds up across the 12 sub-layers, layer normalization keeps the scale stable.
+* **Same arithmetic as batch norm:** Uses learned $\gamma$ and $\beta$ parameters; only *which* numbers are averaged differs.
+
+## Scaling the Dot Product
+
+$$q \cdot k = \sum_{i=1}^{d_k} q_i k_i$$
+
+* Because this is a sum of $d_k$ products (each with variance $1$ at the start of training), the dot product has **variance $d_k$** and a **spread of $\approx \sqrt{d_k}$** (e.g., $\sqrt{512} \approx 22.6$).
+* **One-hot saturation:** At $d_k = 512$, scores can reach $\pm 29$. Softmax puts all the weight ($1.00$) on the largest score and $0.00$ on the rest.
+* **Vanishing gradients:** A one-hot softmax does not react to small changes in the scores (sensitivity $= 0.00$), so the gradient is $\approx 0$ and $W_Q, W_K$ stop learning.
+
+### The Solution: Divide by $\sqrt{d_k}$
+$$\mathrm{Attention}(Q, K, V) = \mathrm{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V$$
+
+* **Controlled spread:** Dividing every score by $\sqrt{d_k}$ keeps the spread $\approx 1$, regardless of $d_k$.
+* **Restored gradients:** Scores stay inside the "soft zone." In the example, $k_6$ still wins ($0.52$), but other keys retain weight, bringing sensitivity back to $0.67$ (out of a maximum of $0.83$).
+
+## Positional Encoding
+
+$$\text{Output} = \mathrm{softmax}\!\left(QK^T / \sqrt{d_k}\right)V$$
+
+* **Position-independent scores:** The attention score between word $i$ and word $j$ ($q_i \cdot k_j$) depends only on their two word vectors, not on where they appear in the sentence.
+* **Permutation equivariance:** If you swap two words, the exact same vectors go in, so every word gets the same output vector—just in a different row.
+* **Why order matters:** *"Man eats small dinosaur"* and *"Dinosaur eats small man"* produce the same self-attention outputs (only swapped), even though they have very different meanings.
+* **RNN vs. Transformer:** An RNN reads left to right, so it naturally knows the order. A Transformer reads all words at once, so we must explicitly add position information to the input ourselves.
+
+### Add the index of the word
+
+Simplest idea: add the index of the word to its embedding. Now “man” first and “man” last give different inputs, so self-attention can see the order. But the index is a bad number to add, for two reasons:
+
+1. The index grows with the sentence.
+2. Dividing by the length does not help.
+
+### Positional encoding with sines and cosines
+
+Each dimension of the encoding is a wave over the positions, each one slower than the one before. A position takes one value from every wave:
+
+- Always between −1 and +1, however long the sentence.
+- Position 20 gets this vector in every sentence.
+
+## Multi-Head Attention
+
+### Why More Than One Head?
+
+* **One head:** Gives each word one softmax, forcing it to split its weight into a single weighted average. In *"the animal didn't cross the street because **it** was too tired"*, `it` needs both *who* it is (`animal`) and *how* it is (`tired`)—one head blends them into one vector.
+* **Several heads:** Uses several softmaxes, each with its own $W_Q, W_K, W_V$. Each head learns to look for a different relation, and their outputs are placed side by side rather than mixed (e.g., `z = [z^1 | z^2]`).
+* **Analogous to CNN filters:** Like the multiple filters in a convolutional layer (Block 4), nobody assigns the roles; they emerge naturally from training.
+
+$$\mathrm{head}_i = \mathrm{Attention}\!\left(XW_Q^i,\; XW_K^i,\; XW_V^i\right)$$
+$$\mathrm{MultiHead}(X) = \mathrm{Concat}(\mathrm{head}_1, \dots, \mathrm{head}_h)\, W_O$$
+
+* **Smaller space per head:** $512 / 8 = 64$ numbers per word ($8 \times 64 = 512$), so 8 heads cost about as much as one full-size head.
+* **Concatenate, then project ($W_O$):** The head outputs are concatenated side by side and mixed back to 512 numbers per word (the same shape as $X$).
+* **In Keras (notebook example, 4 heads × 32 = 128):**
+
+  ```python
+  MultiHeadAttention(num_heads=4, key_dim=d_model // num_heads)
+  ```
+
+### Encoder Layer in Keras
+
+
+```python
+# Self-attention + Add & Norm
+class GlobalSelfAttention(tf.keras.layers.Layer):
+    def __init__(self, **kwargs):
+        super().__init__()
+        self.mha = tf.keras.layers.MultiHeadAttention(**kwargs)
+        self.add = tf.keras.layers.Add()
+        self.layernorm = tf.keras.layers.LayerNormalization()
+
+    def call(self, x, mask):
+        attn_output = self.mha(query=x, value=x, key=x,
+                               attention_mask=mask[:, tf.newaxis, :])
+        return self.layernorm(self.add([x, attn_output]))
+
+
+# Feed-forward + Add & Norm
+class FeedForward(tf.keras.layers.Layer):
+    def __init__(self, d_model, dff, dropout_rate=0.1):
+        super().__init__()
+        self.seq = tf.keras.Sequential([
+            tf.keras.layers.Dense(dff, activation="relu"),
+            tf.keras.layers.Dense(d_model),
+            tf.keras.layers.Dropout(dropout_rate)])
+        self.add = tf.keras.layers.Add()
+        self.layernorm = tf.keras.layers.LayerNormalization()
+
+    def call(self, x):
+        return self.layernorm(self.add([x, self.seq(x)]))
+
+
+class EncoderLayer(tf.keras.layers.Layer):
+    ...
+    def call(self, x, mask):
+        x = self.self_attention(x, mask)  # GlobalSelfAttention
+        return self.ffn(x)                # FeedForward
+```
+
+## Decoder
+
+### Why the Decoder Needs a Mask
+
+* **Teacher forcing (as in Block 5):** During training, the decoder receives the correct target sentence as input, shifted right by one. Each position must predict the next word.
+* **The problem:** Because the Transformer reads the whole target at once, plain self-attention would allow the position of `"go"` to look ahead at `"to"` (the word it must predict) and simply copy it—even though that word does not exist yet at test time.
+* **The fix:** Every position may only look at itself and the words before it. This is **masked self-attention**.
+
+### Masking the Future: $-\infty$ Before the Softmax
+$$e_{ij} = \begin{cases} q_i \cdot k_j / \sqrt{d_k}, & j \le i \\ -\infty, & j > i \end{cases}$$
+
+Since $e^{-\infty} = 0$, every future word gets an attention weight of **0** after the softmax, and each row sums to **1** across the past and current positions.
+
+* **Prevents peeking:** Without the mask, `"machine"` would attend most strongly to `"learning"` (score `3.60`), the word after it. With the mask, its weight on `"learning"` is `0`, and the row shares weight `1` over the past.
+* **One pass, all positions at once:** All 5 words of *"I go to the beach"* are 5 predictions computed in a single matrix product—no loop like in an RNN.
+* **In Keras (notebook):**
+  ```python
+  use_causal_mask=True
+  ```
+
+### Cross-Attention
+
+Uses the same attention mechanism, but across **two sentences**: each decoder word asks which source word matters now.
+
+* **Queries ($Q$):** Come from the decoder (after masked self-attention).
+* **Keys ($K$) and Values ($V$):** Come from the output of the **last encoder layer**—the same output is used by all 6 decoder layers.
+
+After the last decoder layer, every position still holds a vector. Two more layers turn it into the next word: Linear gives one score per word of the vocabulary, softmax turns the scores into probabilities.
+
+### Decoder in Keras
+
+
+```python
+# GlobalSelfAttention · encoder
+attn_output = self.mha(
+    query=x, value=x, key=x,
+    attention_mask=mask[:, tf.newaxis, :])
+return self.layernorm(self.add([x, attn_output]))
+
+# CausalSelfAttention · decoder
+attn_output = self.mha(
+    query=x, value=x, key=x,
+    use_causal_mask=True)
+return self.layernorm(self.add([x, attn_output]))
+
+# CrossAttention · decoder
+attn_output = self.mha(
+    query=x, value=context, key=context,
+    attention_mask=context_mask[:, tf.newaxis, :])
+return self.layernorm(self.add([x, attn_output]))
+
+# One decoder layer
+class DecoderLayer(tf.keras.layers.Layer):
+    ...
+    def call(self, x, context, context_mask):
+        x = self.causal_self_attention(x)              # CausalSelfAttention
+        x = self.cross_attention(x, context, context_mask)  # CrossAttention
+        return self.ffn(x)                             # FeedForward
+```
+
+## Pre-Training
+
+| Feature | BERT (2018) | GPT (2018) |
+| :--- | :--- | :--- |
+| **Architecture** | **Encoder only** — understands text | **Decoder only** — writes text |
+| **Input** | The whole text | The text so far |
+| **Stack** | 12 layers (`Self-attention` $\rightarrow$ `Add & Norm` $\rightarrow$ `Feed-forward` $\rightarrow$ `Add & Norm`) | 12 layers (`Masked self-attention` $\rightarrow$ `Add & Norm` $\rightarrow$ `Feed-forward` $\rightarrow$ `Add & Norm`) |
+| **Attention ("who sees whom")** | **Bidirectional:** every word sees *all* words (left and right) | **Causal:** every word sees only itself and earlier words |
+| **Cross-attention** | None | None (no encoder to look at) |
+| **Output** | One vector per token (does not write text) | `Linear` + `Softmax` predicting the next token |
+| **Usage** | Fine-tune a small head on top for classification or QA | Writes one token, appends it, and runs again |
+
+## Vision Transformers (ViT)
+
+| Approach | Example / Scale | Verdict |
+| :--- | :--- | :--- |
+| **1. Every pixel a token** *(Image GPT, Chen et al. 2020, shrunk to $64 \times 64$)* | $224 \times 224$ photo: 50,176 tokens; all pairs: **2.5 billion** scores per layer | ✗ Far too expensive |
+| **2. Only the neighbours** *(Parmar et al. 2018; Ramachandran et al. 2019)* | Each pixel attends to a small window (e.g., 24 neighbours per pixel) | ✗ Cheap, but sees only locally (a convolution again) |
+| **3. Patches as tokens: ViT** *(Dosovitskiy et al., 2020)* | $16 \times 16$ patches: 196 tokens; all pairs: **~38,000** scores | ✓ The whole image, at once |
+
+### Pipeline
+
+Each patch $\rightarrow$ flatten ($16 \cdot 16 \cdot 3 = 768$ numbers) $\rightarrow \times W$ (shared projection), $+$ position embedding $\rightarrow$ prepend `[CLS]` token $\rightarrow$ Transformer encoder $\rightarrow$ MLP head on `[CLS]`.
+
+### ViT Step by Step
+* **Patching:** A $16 \times 16$ pixel image is split into $4 \times 4$ patches of $4 \times 4$ pixels each (**16 tokens**, rather than 256 pixels or 50,176 in a full photo).
+* **Token creation (e.g., patch 6):**
+  1. Flatten the patch into 16 numbers.
+  2. Multiply by a shared matrix $W$ (same $W$ for all patches) to get an embedding.
+  3. Add its positional encoding (`position 6`).
+* **Input sequence:** `[CLS]` token + the 16 patch tokens (positions 1–16).
+* **Transformer encoder:** Every token attends to every other token. In the example, `[CLS]` focuses heavily on the cat's face (patches 6, 7, 10, and 11 get a combined attention of **0.82**).
+* **Classification:** An **MLP head** on top of the `[CLS]` token outputs probabilities (`cat`: `0.91`, `dog`: `0.06`, `car`: `0.03`).
+
+### ViT Variants
+
+Different ViT models vary by:
+
+* **Number of layers** ($L$) in the Encoder
+* **Encoding dimensions** (hidden size $D$)
+
+::: {.callout-important}
+
+**ViT needs a lot of data** because it has no built-in idea that *"neighbouring pixels belong together"* (which a CNN's $3 \times 3$ kernel provides for free). Trained on ImageNet alone (**1.28M** images), it performs **worse** than a ResNet; pre-trained on **300M** images, it performs **better**.
+
+:::
+
+## Transformers for Speech
+
+### Pipeline
+
+1. **Audio $\rightarrow$ Picture:** 30 seconds of audio are converted into a **log-Mel spectrogram** (80 frequency bands $\times$ 3,000 time frames).
+2. **Picture $\rightarrow$ Tokens:** Two 1-D convolutions (`2 × Conv1D over time`) cut the spectrogram into **1,500 audio tokens** (one per 20 ms)—the audio equivalent of ViT's patches.
+3. **Encoder–Decoder Translation Model:**
+   * **Encoder:** Runs self-attention over the 1,500 audio tokens.
+   * **Decoder:** Uses masked self-attention and **cross-attention** to the encoder output to write the text word by word (e.g., `The` $\rightarrow$ `quick` $\rightarrow$ `brown`).
+4. **Special Tokens & Training:** Special tokens fed to the decoder (`SOT`, `EN`, `TRANSCRIBE`) specify the **start**, **language**, **task** (transcribe or translate), and **timestamps**. Whisper was trained on **680,000 hours** of audio from the web.
 
 
