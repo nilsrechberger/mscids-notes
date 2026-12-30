@@ -1109,3 +1109,765 @@ model.compile(
 # the classic alternative:
 optimizer=optimizers.SGD(learning_rate=1e-2, momentum=0.9)
 ```
+
+# Block 4: Convolutional Neural Networks
+
+## The convolutional layer
+
+* **Fully Connected:**
+  * One neuron reads **all 256 pixels** of the image to produce one output number.
+  * Requires **256 weights**.
+  * The number of weights grows with the image size.
+
+* **Convolution:**
+  * One neuron reads only **one $3 \times 3$ patch** of the image to produce one output number.
+  * Requires **9 weights**.
+  * Stays at **9 weights at any image size**.
+
+### Local connectivity and weight sharing
+
+* **Local Connectivity:**
+  * One neuron looks at only **one $3 \times 3$ patch** of the image.
+  * It computes a weighted sum using **9 weights**.
+
+* **Weight Sharing:**
+  * The **same 9 weights** (filter/kernel) are applied at every position across the image.
+  * Learned once, used at all **$196 = 14 \times 14$ positions**.
+
+$$
+y_{i,j} = \sum_{u,v} w_{u,v} x_{i+u, j+v} + b \quad \text{for every } (i, j)
+$$
+
+### The Activation Map
+
+Sliding the filter across the input image produces **one number per position**, measuring how strongly the filter's pattern is present there.
+
+#### Dimensions & Formula
+* **Convolution:** $Y = w * X + b$
+* **Output Size:** $W - F + 1$
+  * `16 × 16` image with a `3 × 3` filter $\rightarrow 16 - 3 + 1 = \mathbf{14 \times 14}$ activation map.
+
+##### The Filter ($3 \times 3$)
+
+```text
+-1   0   1
+-2   0   2
+-1   0   1
+```
+
+### Hand-Designed Filters
+
+A filter responds most strongly where the image is **dark under its negative weights** and **bright under its positive weights**.
+
+#### Vertical Edges
+Highlights left-to-right changes in brightness.
+
+```text
+-1   0   1
+-2   0   2
+-1   0   1
+```
+
+#### Horizontal Edges
+Highlights top-to-bottom changes in brightness.
+
+```text
+-1  -2  -1
+ 0   0   0
+ 1   2   1
+```
+
+#### Blur
+Averages each $3 \times 3$ neighborhood to smooth the image.
+
+```text
+1/9  1/9  1/9
+1/9  1/9  1/9
+1/9  1/9  1/9
+```
+
+#### Sharpen
+Amplifies the center pixel relative to its direct neighbors to enhance contrast and edges.
+
+```text
+ 0  -1   0
+-1   5  -1
+ 0  -1   0
+```
+
+### Notation of a Convolutional Layer
+
+A convolutional layer transforms an input volume into an output activation volume using $K$ learnable filters.
+
+* **$H \times W \times C_{\text{in}}$ (Input):** Height, width, and channels (e.g., an RGB image has $C_{\text{in}} = 3$).
+* **$F$ (Filter size):** Each filter has dimensions $F \times F \times C_{\text{in}}$, matching the depth of its input.
+* **$K$ (Number of filters):** Each filter produces one map, so the output has $K$ channels. *(Note: until Block 3, $K$ counted the classes.)*
+* **$H_{\text{out}} \times W_{\text{out}} \times K$ (Output):** The resulting activation volume.
+* **$K \cdot (F \cdot F \cdot C_{\text{in}} + 1)$ (Parameters):** $F \cdot F \cdot C_{\text{in}}$ weights and one bias per filter.
+
+## Building a CNN
+
+The spatial output size of a convolutional layer is determined by the input width ($W$), filter size ($F$), **padding** ($P$), and **stride** ($S$):
+
+$$\text{Output Size} = \frac{W - F + 2P}{S} + 1$$
+
+* **Padding ($P$):** Extra pixels added around the border of the input (counted on both sides, hence $2P$).
+* **Stride ($S$):** The step size the filter moves across the input at each shift.
+* **Depth:** Always equals the number of filters ($K$).
+
+### Worked Example: Clean Fit (`30 × 30 × 3`, 10 filters `4 × 4`)
+* **Parameters:** $W = 30$, $F = 4$, $P = 1$ (padding), $S = 2$ (stride), $K = 10$ filters.
+* **Calculation:** $\frac{30 - 4 + 2(1)}{2} + 1 = 14 + 1 = \mathbf{15}$
+* **Output Volume:** **`15 × 15 × 10`** (depth = number of filters = `10`).
+
+### Worked Example: Non-Integer Fit (`20 × 20 × 1`)
+* **Parameters:** $W = 20$, $F = 3$, $P = 0$ (no padding), $S = 2$ (stride).
+* **Calculation:** $\frac{20 - 3 + 2(0)}{2} + 1 = 8.5 + 1 = \mathbf{9.5}$
+* **Result:** **`9 × 9`** — not an integer because the last window would need one more pixel. Keras gives no error; it builds by keeping `9` windows and leaving the last column and row unread.
+
+### Pooling
+
+Pooling downsamples a feature map using a **fixed rule** — it has **0 parameters** and nothing to learn.
+
+#### Types of Pooling (Example: `4 × 4` map, `2 × 2` window, stride `2`)
+Reduces **16 numbers $\rightarrow$ 4 numbers**:
+* **Max pooling:** Keeps the strongest response in each window (e.g., `7, 4 / 3, 6`).
+* **Average pooling:** Smooths the response by taking the average of each window (e.g., `4, 2 / 2, 4`).
+
+#### Output Size Formula
+$$\frac{W - F + 2P}{S} + 1$$
+* **Example:** $\frac{4 - 2 + 2(0)}{2} + 1 = \mathbf{2}$ (a `2 × 2` output map).
+
+#### Keras Implementation
+
+```python
+MaxPooling2D(pool_size=2)
+```
+
+### A $1 \times 1$ Convolution Mixes Channels
+
+Mixes information across **channels (depth)**, **not space**—no neighboring pixels are read.
+
+#### Formula
+$$y_{i,j} = \sum_{c=1}^{C_{\text{in}}} w_c x_{c,i,j} + b$$
+
+##### Worked Example (`H × W × 4` → `H × W × 1`)
+* **Input values at one position** ($c = 1 \dots 4$): `0, 2, 3, 4`
+* **Filter weights** ($1 \times 1 \times 4$, bias $b = 0$): `0.5, -1, 2, 0.5`
+* **Calculation:** `0·0.5 + 2·(-1) + 3·2 + 4·0.5 = 0 - 2 + 6 + 2 = 6`
+* **Output:** Same filter applied at every position produces an `H × W × 1` map (e.g., `3`, then `6`).
+
+##### Parameters & Use Case
+* **One filter** ($1 \times 1 \times C_{\text{in}}$): $C_{\text{in}} + 1$ parameters (here `4 + 1 = 5`).
+* **$K$ filters:** Produces $K$ maps with $K \cdot (C_{\text{in}} + 1)$ parameters.
+* **When $K < C_{\text{in}}$:** Shrinks the depth cheaply (used in Inception).
+
+### CNN in Keras
+
+
+```python
+    model = keras.Sequential([
+        keras.Input(shape=(32, 32, 3)),
+        norm, # Block 3: adapted on X_train
+        layers.Conv2D(32, 3, padding="same", activation="relu"), # (32, 32, 32)
+        layers.Conv2D(32, 3, padding="same", activation="relu"),
+        layers.MaxPooling2D(2), # (16, 16, 32)
+        layers.Conv2D(64, 3, padding="same", activation="relu"), # (16, 16, 64)
+        layers.Conv2D(64, 3, padding="same", activation="relu"),
+        layers.MaxPooling2D(2), # (8, 8, 64)
+        layers.Flatten(), # (4096,)
+        layers.Dense(10),
+        layers.Softmax(), # (10,)
+    ])
+
+    model.compile(
+        optimizer=keras.optimizers.Adam(1e-3),
+        loss=keras.losses.SparseCategoricalCrossentropy(),
+        metrics=["accuracy"]
+    )
+```
+
+### From Parameters to GPU Memory
+
+#### Estimation Formula
+Assuming 4 bytes per number (`float32`):
+
+$$\text{memory} \approx 4\text{ B} \cdot \left( \underbrace{4 \cdot \text{parameters}}_{\text{same for every batch size}} + \underbrace{2 \cdot \text{activations per image} \cdot \text{batch size}}_{\text{doubles when batch size doubles}} \right)$$
+
+* **Parameter memory (`4 × parameters`):** Stores weights ($W$), gradient per weight ($\partial L / \partial W$), and Adam optimizer states ($m$ and $s$).
+* **Activation memory (`2 × activations per image × batch size`):** Stores forward-pass activations ($a$) and gradient per activation ($\partial L / \partial a$).
+
+---
+
+#### Examples
+* **Our CNN** (`32 × 32 × 3` images, batch size `128`):
+  * Parameters $\approx 1.7\text{ MB}$
+  * Activations (128 images) $\approx 124\text{ MB}$
+  * **Total:** $\approx 125\text{ MB}$
+* **VGG16** (`224 × 224 × 3` photos, Colab T4 `16 GB`):
+  * Parameters $\approx 2.2\text{ GB}$
+  * Activations: `122 MB` per image $\rightarrow$ `113` images at most
+  * **Total:** `16 GB`
+
+::: {.callout-tip}
+
+Estimates use $1\text{ MB} = 10^6\text{ bytes}$, $1\text{ GB} = 10^9\text{ bytes}$.
+
+:::
+
+#### Two Silent Bugs in a Keras CNN
+
+Both bugs let the model build without throwing an error:
+
+* **Bug 1 — Stride doesn't fit:** `(32 - 4) / 3 + 1 = 10.33`. Keras silently keeps `10` windows and drops the last row and column. **Fix:** Use `kernel_size=5` (`(32 - 5) / 3 + 1 = 10`).
+* **Bug 2 — Missing `Flatten()`:** `Dense(10)` runs on each of the 25 spatial positions independently, acting like a `1 × 1` convolution (`5 × 5 × 10`, `170` params) and causing a shape error at the loss. **Fix:** Add `Flatten()` before `Dense(10)` (`5 · 5 · 16 = 400 → 10`, `4,010` params).
+
+## Pretrained Networks
+
+Load weights trained on ImageNet in **one line each** (downloaded on the first call).
+
+### Model Comparison (ImageNet Top-1 Accuracy vs. Parameters)
+
+| Model | Parameters | Top-1 Accuracy | Year |
+| :--- | :---: | :---: | :---: |
+| **EfficientNetB0** | 5.3 M | 77.1% | 2019 |
+| **ResNet50** | 25.6 M | 74.9% | 2015 |
+| **MobileNetV2** | 3.5 M | 71.3% | 2018 |
+| **VGG16** | 138.4 M | 71.3% | 2014 |
+
+> Note: **Today's backbone:** **MobileNetV2** — only **3.5 M parameters**, runs on a laptop CPU (same accuracy as VGG16 at a fraction of the size).
+
+#### Implementation
+
+```python
+keras.applications.MobileNetV2(weights="imagenet")
+```
+
+### Transfer Learning: Keep the Backbone, Learn a New Head
+
+Reuse a pretrained **backbone** trained on 1.2 M ImageNet photos as-is, and only train a new **head** on your own data.
+
+* **The early layers are generic:** Edges and textures are the same for cats, cars, and X-rays.
+* **Hierarchy of kept features:**
+  * **Early layers:** Edges and textures
+  * **Middle layers:** Parts
+  * **Deep layers:** Objects
+* **New head:** Only the final head knows the classes, so only the head must be learned.
+
+$$
+p = \text{softmax}(W_{\text{head}}\, h(x) + b)
+$$
+
+* **$h(x)$:** The `1,280` numbers produced by **Global Average Pooling (GAP)** of the frozen backbone's feature maps.
+* **What is trained:** GAP has no weights, so **only the head's $W$ and $b$** are learned.
+
+
+### Feature Extraction: Only the Head is Trained
+
+* **Concept:** The entire pretrained backbone (`MobileNetV2`, drawn as 8 conv blocks) is frozen (`base.trainable = False`).
+* **Gradient flow:** Stops right after the new **head** (at `GAP`, which has no weights)—only the new `Dense` layer is trained.
+* **Key detail:** `base(x, training=False)` ensures `BatchNormalization` layers keep their ImageNet statistics.
+* **Functional API:** A layer is called on a tensor, and `keras.Model(inputs, outputs)` closes the model.
+
+```python
+    base = keras.applications.MobileNetV2(include_top=False, weights="imagenet", input_shape=(160, 160, 3))
+    base.trainable = False
+    inputs = keras.Input(shape=(160, 160, 3))
+    x = keras.applications.mobilenet_v2.preprocess_input(inputs) # pixels to [-1, 1], as in training
+    x = base(x, training=False) # BatchNorm keeps its ImageNet statistics
+    x = layers.GlobalAveragePooling2D()(x)
+    x = layers.Dense(5)(x)
+    outputs = layers.Softmax()(x)
+    model = keras.Model(inputs, outputs)
+```
+
+### Fine-Tuning: Unlock the Top Layers, Small Steps
+
+* **Concept:** Unfreeze only the **top 20 layers** (the last two blocks—`conv 7`, `conv 8`—and the final $1 \times 1$ convolution) while keeping the earlier blocks frozen.
+* **Gradient flow:** Stops after `conv 7`, updating both the top unlocked layers and the new head.
+* **Learning rate:** Use a **10× smaller learning rate** ($\eta \div 10$, e.g., `1e-4`) so the pretrained weights move only a little.
+* **Key detail:** `BatchNormalization` layers stay in inference mode so their ImageNet statistics are kept.
+
+```python
+    base.trainable = True
+    for layer in base.layers[:-20]: layer.trainable = False # unlock the top 20 layers
+    model.compile(optimizer=keras.optimizers.Adam(1e-4), ...) # ten times smaller learning rate
+```
+
+### Feature Extraction or Fine-Tuning
+
+Two questions decide the strategy: **how much data** you have, and **how close it is to ImageNet photos**. Always start with the head; unlock more only if validation improves.
+
+#### Strategy Matrix
+
+| Data Size | Domain vs. ImageNet | Strategy | Details |
+| :--- | :--- | :--- | :--- |
+| **Small** | **Similar** | **Head first** | Then unlock the top layers with a small learning rate if validation improves. |
+| **Small** | **Different** | **Head first, then the top layers** | Use a small learning rate; the deep ImageNet features fit other images less. |
+| **Large** | **Similar** | **Fine-tune the top blocks** | The backbone is a good start — let it adapt. |
+| **Large** | **Different** | **Fine-tune everything** | Or train from scratch (random start); pretrained weights are usually the better start. |
+
+## Looking inside of Models
+
+As a single photo (a coffee cup on a saucer) passes through VGG16, the feature maps shift from detailed color/edge responses to sparse, high-level object detections. In the visualizations, **dark = strong response**.
+
+### Layer-by-Layer Comparison
+
+![One photo, three depths of VGG16](img/looking_inside_cnn.png)
+
+| Layer | Feature Maps | Kernel Shape | What It Detects |
+| :--- | :---: | :---: | :--- |
+| **Conv layer 1 of 13** | `64` maps of `224 × 224` *(6 shown)* | `3 × 3 × 3` *(visualized as colors)* | **Colors & edges** — each kernel above produces the map directly below it. |
+| **Conv layer 7 of 13** | `256` maps of `56 × 56` *(6 shown)* | `3 × 3 × 256` *(no picture)* | **Parts, in a few places** — responses become more localized and abstract. |
+| **Conv layer 13 of 13** | `512` maps of `14 × 14` *(6 shown)* | `3 × 3 × 512` *(no picture)* | **Almost all zero** — fires specifically on the cup. |
+
+$$
+A_k = \text{ReLU}(w_k * X + b_k)
+$$
+
+### Grad-CAM:
+
+Use backpropagation to find out which final feature maps contribute most to a target class and visualize where in the image that evidence is located. Unlike standard training, the gradient of $\log p(\text{espresso})$ is taken with respect to the **last feature maps**, not the weights.
+
+#### The 5 Steps
+
+1. **The last feature maps:** Take the output of the final convolutional layer (e.g., `512` maps of `14 × 14`).
+2. **Which maps raise "espresso"?:** Backpropagate from the class score to the feature maps (not the weights) to compute gradients.
+3. **A weight for each map:** Summarize each map's gradient into one weight (large weight = matters strongly for *"espresso"*).
+4. **Weighted and added:** Compute a weighted sum of the feature maps and set negative values to zero (ReLU).
+5. **Laid over the photo:** Upsample and overlay the resulting heatmap onto the original image (**red = evidence for the class**, highlighting the espresso inside the cup).
+
+### Improving CNNs
+
+1. **The Layer:** Compute one output value of a filter and the total parameters of a convolutional layer: $K \cdot (F \cdot F \cdot C_{\text{in}} + 1)$.
+2. **Building:** Compute output sizes with stride and padding, and fix a Keras CNN.
+3. **Architectures:** Explain what **LeNet**, **AlexNet**, **VGG**, and **ResNet** added, and why $y = F(x) + x$ lets deep networks train.
+4. **Pretrained:** Choose between feature extraction and fine-tuning, and identify which weights are trained.
+5. **Looking Inside:** Explain what early and deep layers respond to, and read a Grad-CAM map.
+
+# Block 5: Representing Text
+
+## Tokenization
+
+`"I love machine learning!"` → *(standardize)* → `i love machine learning` → *(split)* → `[i]` `[love]` `[machine]` `[learning]`
+
+### Three Ways to Split
+
+| Method | Description | Example Tokens | Vocabulary Size | This Sentence |
+| :--- | :--- | :--- | :--- | :--- |
+| **Word-level** | Split at spaces | `[i]` `[love]` `[machine]` `[learning]` | 10,000–100,000 words | 4 tokens |
+| **Character-level** | One token per character | `[i]` `[ ]` `[l]` `[o]` `[v]` `[e]` `[ ]` `[m]` `[a]` `[c]` `...` | About 100 characters | 23 tokens |
+| **Subword** | BPE (GPT), WordPiece (BERT) | `[i]` `[love]` `[machine]` `[learn]` `[ing]` | 30,000–50,000 pieces | 5 tokens |
+
+
+::: {.callout-note}
+
+In Keras, `TextVectorization` standardizes and splits at word level, and does the next two steps as well.
+
+:::
+
+### Vocabulary
+
+The vocabulary lists every token seen in the training texts and assigns each one a unique integer. (Real vocabularies typically contain **10,000–100,000 tokens**.)
+
+#### Example Vocabulary Table
+
+| token | id |
+| :--- | :--- |
+| `i` | `0` |
+| `love` | `1` |
+| `machine` | `2` |
+| `learning` | `3` |
+
+#### Mapping Examples
+
+* **Our sentence:** `[i]` `[love]` `[machine]` `[learning]` → `0` `1` `2` `3`
+* **Unknown word:** `[i]` `[love]` `[deep]` `[learning]` → `0` `1` `[UNK]` `3`
+  * Every word the vocabulary has never seen gets the same index (`[UNK]`), so the model cannot tell them apart.
+
+> Note: The numbers are names, not amounts (`learning = 3` is not three times `love = 1`). In Keras, index `0` is reserved for padding (fillers) and `1` for `[UNK]`, so real words start at `2`.
+
+### On-hot Encoding
+
+Each token becomes a vector as long as the vocabulary: a `1` at its index, `0` everywhere else.
+
+#### Example Matrix (`4 × 4`)
+
+One row per token, one column per vocabulary entry:
+
+| | `i` | `love` | `machine` | `learning` |
+| :--- | :---: | :---: | :---: | :---: |
+| **`i`** | **1** | 0 | 0 | 0 |
+| **`love`** | 0 | **1** | 0 | 0 |
+| **`machine`** | 0 | 0 | **1** | 0 |
+| **`learning`** | 0 | 0 | 0 | **1** |
+
+#### With a real vocabulary of 20,000 words
+
+* **20,000** numbers per word
+* **19,999** of them are `0`
+* **80,000** numbers for our four-word sentence
+
+#### Disadvantage
+
+- To long: One number per vocabulary word: 20,000 numbers, almost all 0.
+- No similarity: Every pair of words is equally far apart, whatever the words mean.
+- No Order: Add up the vectors of a text and the order is gone: “not good” and “good not” give the same vector.
+
+### Embeddings
+
+An embedding gives each word a short vector of real numbers. Words used in similar contexts get similar vectors.
+
+| Feature | one-hot | embedding |
+| :--- | :--- | :--- |
+| **length** | 20,000 | **2 here, about 300 in practice** |
+| **zeros** | all but one | **none: every number is used** |
+| **cat to dog** | 1.41 | **0.03** |
+| **cat to car** | 1.41 | **1.46** |
+| **values** | set by the index | **learned from text** |
+
+::: {.callout-important}
+
+Directions carry meaning
+- `king - man + woman ≈ queen`
+- `Paris - France + Germany ≈ Berlin`
+
+:::
+
+#### Embeding Models
+
+* **GloVe** (Global Vectors; Pennington et al., 2014)
+  * Matrix factorization on word co-occurrence statistics
+  * Combines benefits of count-based and prediction-based methods
+
+* **FastText** (Bojanowski et al., 2017)
+  * Extension of Word2Vec using character n-grams
+  * Better handling of rare words and out-of-vocabulary words
+
+* **Learned During Training**
+  * Add an Embedding layer in your neural network
+  * Task-specific embeddings learned end-to-end
+
+* **Sentence embeddings** (SBERT 2019, E5 2022, and today's API models)
+  * One vector per sentence or document, not per word — built on transformers (Block 6)
+  * What search and retrieval-augmented generation actually use
+
+### The Embedding Layer
+
+An embedding layer acts as a dense layer without bias, fed a one-hot vector ($x^T$): the single `1` picks one row of the weight matrix ($W$). Keras skips the actual multiplication and simply reads that row, though $W$ is trained via backpropagation like every other weight.
+
+### Example Calculation
+
+$$
+h = x^T W
+$$
+
+* **Input ($x^T$):** One-hot vector of *learning*, drawn beside the rows: `[0, 0, 0, 1]`
+* **Weight Matrix ($W$, $4 \times 2$):** Trained by backprop:
+  | Word | Feature 1 | Feature 2 |
+  | :--- | :---: | :---: |
+  | `i` | 0.2 | -0.4 |
+  | `love` | 0.9 | 0.1 |
+  | `machine` | -0.6 | 0.7 |
+  | **`learning`** | **-0.1** | **0.8** |
+* **Output ($h$):** The vector of *learning*: `[-0.1, 0.8]`
+
+```python
+layers.Embedding(input_dim=20000, output_dim=16)
+# W: 20,000 × 16 = 320,000 trainable weights
+```
+
+## Recurrent Networks
+
+### The Recurrent Cell
+
+RNNs have an “internal state” that is updated as a sequence is processed. Each step consumes the next input and the previous state, and applies the same function: 
+
+$$
+h_t = f(h_{t-1}, x_t)
+$$
+
+Parameters are shared across all steps. The state carries information forward: it can memorise, and it feeds the next step or the next layer
+
+#### Hidden-State Update
+
+- **Update:** Computed from the previous state $h_{t-1}$ and current input $x_t$ by a non-linear function $f$.
+- **Hidden state ($h_t$):** Tensor-valued output/state at time step $t$.
+- **Input sequence ($x_t$):** Tensor-valued element at time step $t$.
+
+![RNN Computational Graph](img/rnn_computational_graph.png)
+
+- **Initial state ($h_{-1}$):** By default, initialized to zero values for each sample and is not trainable.
+- **Cell (`A`):** Reused at each step, taking the previous hidden state and current input ($x_0, x_1, x_2, \dots, x_t$) to output the next hidden state ($h_0, h_1, h_2, \dots, h_t$).
+- **Input Tensors:** Have one additional dimension: `(sample_id, seq_elm, input_index)`.
+
+### Inside a Simple Cell (Elman)
+
+At each time step $t$, the cell takes the previous hidden state $h_{t-1}$ and current input $x_t$ to produce the new hidden state $h_t$.
+
+![Inside a simple cell (Elman)](img/elman_cell.png)
+
+## Forward Propagation Computation
+* **Affine transformation** of the inputs (as seen for MLPs).
+* **Non-linear activation function**, e.g., $g(z) = \tanh(z)$.
+
+$$h_t = g\left(\underbrace{\mathbf{W_x}}_{n_h \times n_x} \cdot x_t + \underbrace{\mathbf{W_h}}_{n_h \times n_h} \cdot h_{t-1} + b_h\right)$$
+
+> Note: The same parameters ($W_x, W_h, b_h$) are shared across all time steps.
+
+### Stacked Recurrent Neural Networks
+
+An RNN is already deep along time, as it unrolls over many steps. Stacking adds depth across layers: the hidden states of layer 1 ($h_0, h_1, \dots, h_t$) become the inputs of layer 2. Lower layers learn simple features, while higher layers learn more complex ones (similar to a CNN). Typically **2–4 layers**, which is far fewer than in a CNN.
+
+
+```python
+model = Sequential()
+
+# 1. First layer: return_sequences=True — the next layer needs the whole sequence, not just the last state.
+model.add(SimpleRNN(units=64, return_sequences=True,
+                    input_shape=(maxlen,len_alphabet)))
+model.add(Dropout(0.2))
+
+# 2. Second layer returns only its last state.
+model.add(SimpleRNN(units=64, return_sequences=False))
+model.add(Dropout(0.2))
+
+# 3. Softmax head for the two classes.
+model.add(Dense(2, activation='softmax'))
+
+model.compile(loss='categorical_crossentropy',
+              optimizer='adam',metrics=['accuracy'])
+model.summary()
+```
+
+## Bidirectional RNNs
+
+To capture the full meaning, a Bidirectional RNN processes the sequence in both directions:
+* **Forward RNN:** Reads the sequence left-to-right (captures left context).
+* **Backward RNN:** Reads the sequence right-to-left (captures right context).
+* **Concatenated hidden states:** At each time step, the forward and backward hidden states are concatenated. This gives the contextual representation of a word (like *"terribly"*) **both left and right context**.
+
+* **Forward RNN:**
+  $$\overrightarrow{\boldsymbol{h}}^{(t)} = \mathrm{RNN}_{\mathrm{FW}}\!\left(\overrightarrow{\boldsymbol{h}}^{(t-1)}, \boldsymbol{x}^{(t)}\right)$$
+  Computes the forward hidden state at step $t$ using the previous forward state ($t-1$) and current input $\boldsymbol{x}^{(t)}$.
+
+* **Backward RNN:**
+  $$\overleftarrow{\boldsymbol{h}}^{(t)} = \mathrm{RNN}_{\mathrm{BW}}\!\left(\overleftarrow{\boldsymbol{h}}^{(t+1)}, \boldsymbol{x}^{(t)}\right)$$
+  Computes the backward hidden state at step $t$ using the next backward state ($t+1$) and current input $\boldsymbol{x}^{(t)}$.
+
+* **Concatenated hidden states:**
+  $$\boldsymbol{h}^{(t)} = \left[\overrightarrow{\boldsymbol{h}}^{(t)} \,;\, \overleftarrow{\boldsymbol{h}}^{(t)}\right]$$
+  Joins the forward and backward hidden states at time step $t$ into a single combined representation.
+
+### Vanishing & Exploding Gradients
+
+#### Backpropagation Multiplies One Factor Per Step
+At each step backward, the gradient is multiplied by $\tanh'(z_t) \cdot W_h$ (activation slope × recurrent weights).
+
+* **Vanishing (factors < 1):** Gradients shrink toward 0. Early words learn nothing, causing loss to stop improving on long texts (**a learning problem**).
+* **Exploding (factors > 1):** Gradients grow rapidly. Huge updates throw weights off and can push loss to `NaN` (**a numerical problem**, fixed by gradient clipping).
+
+#### Why Vanishing is the Usual Case with $\tanh$
+* **$\tanh$ pulls factors down:** $\tanh'(z)$ is always between 0 and 1 (max 1 at $z = 0$). Over 40 words, a factor of $0.5$ shrinks to $0.5^{40} \approx 10^{-12}$.
+* **Exploding is rarer:** It requires a large $W_h$ *and* an unsaturated $\tanh$ (near $z=0$). Large $W_h$ usually pushes $z$ far from 0, saturating $\tanh$ where $\tanh' \approx 0$.
+* **Why it matters:** Long-range dependencies (like *"not"* near the start of a 20-word review) get almost no gradient, making them hard for the network to learn.
+
+##### Gradient Clipping: Cap the Length, Keep the Direction
+
+Before each update, if the gradient is too long:
+$$\text{if } \Vert{}g\Vert{} > \text{threshold}: \quad g \leftarrow g \cdot \text{threshold} / \Vert{}g\Vert{}$$
+
+* **Same direction, shorter step:** Only the length changes. The update still goes downhill, just not too far.
+* **Not a fix for vanishing:** A small gradient (e.g., $0.12$) is below the threshold and stays unchanged; vanishing requires a new cell architecture.
+
+```python
+model.compile(optimizer=keras.optimizers.Adam(clipnorm=1.0),
+              loss="binary_crossentropy", metrics=["accuracy"])
+```
+
+## Long short-term memory (LSTM)
+
+A recurrent cell designed to fix the vanishing gradient problem.
+
+### How It Works
+Unlike a simple RNN (which only has one state $h_t$), each LSTM step has **two states**:
+* **Cell state ($c_t$):** Long-term memory.
+* **Hidden state ($h_t$):** Short-term / working memory and the output of the step.
+
+**Three gates** decide what happens to the cell state at each step:
+1. **Forget** (remove)
+2. **Input** (write)
+3. **Output** (read)
+
+In a sentence like *"This is not a film I would recommend, although the cast is great, ..."*, the model must remember *"not"* until the end. In a simple RNN, the gradient shrinks with every word (e.g., to $0.12$ after only four words). The LSTM's cell state $c_t$ provides a path along which the gradient does not have to shrink.
+
+#### Cell State
+
+The cell state $c_t$ is passed from one step to the next. At each step the forget gate can remove parts of it and the input gate can
+add to it; everything else is carried along unchanged. Nothing on this path is multiplied by a weight matrix or squashed by a tanh, so what is written at step 1 can still be there at step 20. The hidden state of the simple RNN has no such path.
+
+#### Forget Gate
+
+The forget gate determines which information from the previous cell state should be discarded. It uses a sigmoid function to generate a vector of values between 0 and 1. This vector is then multiplied element-wise with the previous cell state.
+
+> Note: 0 means forget, 1 means keep.
+
+#### Input Gate
+
+Decides what new information enters the cell state. Two parts:
+
+- A sigmoid filter $i_t$
+- A tanh candidate $\tilde{c}_t$
+
+The sigmoid decides how much to write, the tanh decides what. Same inputs, different weights, different jobs.
+
+#### Cell Update
+
+The new cell state in two steps, with the gates from the last two teps:
+
+- Forget: $f_t \circ c_{t−1}$ keeps part of the old cell state.
+- Write: $i_t \circ \tilde{c}_t$ adds part of the candidate.
+
+> Note: $\circ$ is the element-wise product: each entry is multiplied by its own gate value.
+
+$$
+c_t = f_t \circ c_{t-1} + i_t \circ \tilde{c}_t
+$$
+
+#### Output Gate
+
+##### Three Steps from Cell State to Output
+
+1. **Filter ($o_t$):** Compute from $x_t$ and $h_{t-1}$ to decide which parts of the memory to show.
+2. **Squash:** Apply $\tanh$ to the new cell state: $\tanh(c_t)$.
+3. **Multiply:** Compute $h_t = o_t \circ \tanh(c_t)$ — this becomes both the cell's output and the next step's hidden state.
+
+## Equations
+
+$$o_t = \sigma\left(W_o \cdot [h_{t-1}, x_t] + b_o\right)$$
+$$h_t = o_t \circ \tanh(c_t)$$
+
+::: {.callout}
+
+$h_t$ does two jobs: it is the output of the cell at this step, and the hidden state the next step reads. The cell state $c_t$ stays inside the cell.
+
+:::
+
+### LSTM Equations
+
+Per timestep $t$, from the input $x_t$, the previous hidden state $h_{t-1}$, and the previous cell state $c_{t-1}$:
+
+## Gates (Sigmoid Function)
+* **Forget gate** *(what to keep of the old cell state)*:
+  $$f_t = \sigma\left(W_f \cdot [h_{t-1}, x_t] + b_f\right)$$
+* **Input gate** *(what of the new content to write)*:
+  $$i_t = \sigma\left(W_i \cdot [h_{t-1}, x_t] + b_i\right)$$
+* **Output gate** *(what of the cell to expose)*:
+  $$o_t = \sigma\left(W_o \cdot [h_{t-1}, x_t] + b_o\right)$$
+
+## Content & States
+* **New cell content** *(the candidate)*:
+  $$\tilde{c}_t = \tanh\left(W_c \cdot [h_{t-1}, x_t] + b_c\right)$$
+* **Cell state** *(forget some, write some)*:
+  $$c_t = f_t \circ c_{t-1} + i_t \circ \tilde{c}_t$$
+* **Hidden state** *(read some)*:
+  $$h_t = o_t \circ \tanh(c_t)$$
+
+### Gated Recurrent Unit (GRU)
+
+One state ($h_t$), two gates. Per time step:
+
+* **Update gate** *(how much of the state to replace)*:
+  $$u_t = \sigma\left(W_u \cdot [h_{t-1}, x_t] + b_u\right)$$
+* **Reset gate** *(how much of the past to use for the new content)*:
+  $$r_t = \sigma\left(W_r \cdot [h_{t-1}, x_t] + b_r\right)$$
+* **Candidate** *(the new content)*:
+  $$\tilde{h}_t = \tanh\left(W_h \cdot [r_t \circ h_{t-1}, x_t] + b_h\right)$$
+* **New state** *(keep $1 - u$ of the old, write $u$ of the new)*:
+  $$h_t = (1 - u_t) \circ h_{t-1} + u_t \circ \tilde{h}_t$$
+
+#### Compared with the LSTM
+* **LSTM:** $c_t = f_t \circ c_{t-1} + i_t \circ \tilde{c}_t$
+* **GRU:** $h_t = (1 - u_t) \circ h_{t-1} + u_t \circ \tilde{h}_t$
+
+Both share the same form, but the GRU ties the two gates together: forget becomes $1 - u_t$, input becomes $u_t$, and there is no separate cell state.
+
+## Sequence-to-Sequence (Seq2Seq)
+
+### The Lengths Need Not Match
+
+Maps one sequence to another when the output has its own length and the whole input must be read before anything can be written.
+
+* **Example:** *Source* (3 tokens): `Vado in spiaggia` $\rightarrow$ *Target* (5 tokens): `I go to the beach`.
+* **Why not a standard many-to-many RNN?** In a standard many-to-many RNN, step $t$ produces output $t$. In translation, you cannot translate *"Vado"* until you have heard the rest—so the model reads to the end first.
+* **Typical applications:** Machine translation, question-answering bots, text summarization, and image captioning.
+
+### Encoder–Decoder: One Vector in Between
+
+* **Encoder:** Reads the source sequence and compresses it into a **context vector**—a numerical summary of the whole sentence (a "sentence embedding" when inputs are words).
+* **Decoder:** Initialized with the context vector and emits the output one token at a time for as many steps as needed. It acts as a **language model**, predicting the next token given the source: $P(y_t \mid y_{<t}, x)$.
+* **Fixed-length bottleneck:** Whether the input is 3 words or 30, the context vector is the same size. Original seq2seq models used only the last encoder state—a bottleneck that attention later removes.
+
+### Teacher Forcing vs Free Running — Flip the Switch
+
+**Question:** What input should the decoder receive **during training**?
+
+#### Teacher Forcing — the ground-truth token
+* Provides the correct context at every step, leading to much faster training.
+* All steps are computable **in parallel** because the inputs are known in advance (Block 6 relies on this).
+
+#### Free Running — its own previous prediction
+* Wrong tokens early on cause errors to **compound**.
+* Learning is slow because the prefix is one the model invented itself.
+
+### Three Decoding Strategies
+
+At every step, the decoder outputs a probability for every word. With 10,000 words and 5 steps, there are $10,000^5 = 10^{20}$ possible sentences—too many to try them all—so words are picked step by step.
+
+*Example ("Vado in spiaggia" first-word probabilities):* `"I"` ($0.60$), `"I'm"` ($0.35$), `"We"` ($0.05$), all others ($0$).
+
+#### Decoding Strategies
+
+* **Greedy** *(takes `"I"`)*: Always picks the most probable word. Fast and follows one path, but a choice cannot be undone.
+* **Sampling** *(`"I"` 60%, `"I'm"` 35%, `"We"` 5%)*: Draws a word at random according to these probabilities, yielding a different sentence every run. Good for chatbots and stories, not for translation.
+* **Beam search, $k = 2$** *(keeps `"I"` and `"I'm"`)*: Keeps the $k$ most probable partial sentences and decides later. Requires more computation, but usually produces a better sentence.
+
+### Attention
+
+#### The Bottleneck
+
+* In a standard Encoder–Decoder RNN, the single final hidden state of the **Encoder RNN** must capture all information about the source sentence (e.g., `Vado in spiaggia`) before passing it to the **Decoder RNN** (which generates `<START>` $\rightarrow$ `I go to the beach <END>`).
+* This single fixed-length vector creates an **information bottleneck**.
+
+#### How Attention Fixes It
+
+* Attention removes the bottleneck.
+* At every decoder step, the model **looks directly at the encoder states** and focuses on the relevant part of the source sentence.
+
+#### Intuition
+
+* **Seq2Seq without attention:** The translator reads the whole Italian sentence, then translates from memory — long sentences fade.
+* **Seq2Seq with attention:** The translator keeps the source in view and, for every English word, looks back at the Italian words that matter.
+
+#### The Recipe
+
+Given **values** $\boldsymbol{h}_1, \dots, \boldsymbol{h}_N \in \mathbb{R}^{d_1}$ and a **query** $\boldsymbol{s} \in \mathbb{R}^{d_2}$, attention always involves:
+
+1. **Computing the attention scores** $\boldsymbol{e} \in \mathbb{R}^N$ *(there are multiple ways to do this)*.
+2. **Taking softmax** to get the **attention distribution** $\alpha$:
+   $$\alpha = \mathrm{softmax}(\boldsymbol{e}) \in \mathbb{R}^N$$
+3. **Taking the weighted sum of values** using the attention distribution:
+   $$\boldsymbol{a} = \sum_{i=1}^{N} \alpha_i \boldsymbol{h}_i \in \mathbb{R}^{d_1}$$
+   This produces the **attention output** $\boldsymbol{a}$ (sometimes called the *context vector*).
+
+#### Three Ways to Compute the Attention Scores
+
+Step 1 asks: *how well does value $\boldsymbol{h}_i$ match query $\boldsymbol{s}$?* Each variant produces one number $e_i$ per value; softmax and the weighted sum stay the same.
+
+| Variant | Formula | Learned Parameters | Lengths | Note |
+| :--- | :--- | :--- | :--- | :--- |
+| **Dot product** *(step-by-step slide version)* | $e_i = \boldsymbol{s}^T \boldsymbol{h}_i$ | Nothing | $d_1 = d_2$ | Used in Transformers, divided by $\sqrt{d}$ (Block 6) |
+| **Multiplicative** *(Luong et al., 2015)* | $e_i = \boldsymbol{s}^T \boldsymbol{W} \boldsymbol{h}_i$ | One matrix $\boldsymbol{W} \in \mathbb{R}^{d_2 \times d_1}$ | Any $d_1, d_2$ | The model learns which directions to compare |
+| **Additive** *(Bahdanau et al., 2015 — first attention paper)* | $e_i = \boldsymbol{v}^T \tanh(\boldsymbol{W}_1 \boldsymbol{h}_i + \boldsymbol{W}_2 \boldsymbol{s})$ | $\boldsymbol{W}_1, \boldsymbol{W}_2, \boldsymbol{v}$ (a small one-layer network) | Any $d_1, d_2$; size $d_3$ is a hyperparameter | The slowest of the three |
+
+
